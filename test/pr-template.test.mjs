@@ -24,7 +24,19 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 const path = fileURLToPath(new URL('../templates/.github/PULL_REQUEST_TEMPLATE.md', import.meta.url))
-const stripComments = (text) => text.replace(/<!--[\s\S]*?-->/g, '')
+// Linear indexOf scan, as smartcloud's parser does; an unclosed comment hides
+// the rest of the text, as GitHub renders it.
+const stripComments = (text) => {
+  let result = ''
+  let from = 0
+  for (let open = text.indexOf('<!--'); open !== -1; open = text.indexOf('<!--', from)) {
+    result += text.slice(from, open)
+    const close = text.indexOf('-->', open + 4)
+    if (close === -1) return result
+    from = close + 3
+  }
+  return result + text.slice(from)
+}
 
 /** The visible headings in order, and the collapsed summaries, of a template body. */
 export const shape = (text) => {
@@ -42,6 +54,7 @@ const COLLAPSED = ['Decisions and reasoning', 'Security', 'Evidence', 'Changes a
 
 test('shape reports headings hidden in comments as absent and an uncollapsed section as visible', () => {
   const bad = shape('<!-- ## Summary -->\n## Evidence\n<details>\n<summary>Security</summary>\n</details>\n')
+  assert.deepEqual(shape('## Risks\n<!-- unclosed\n## Links\n').headings, ['Risks'])
   assert.deepEqual(bad.headings, ['Evidence'])
   assert.deepEqual(bad.collapsed, ['Security'])
 })
