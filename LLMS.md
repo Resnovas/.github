@@ -243,7 +243,7 @@ entries beyond `smartcloud`, `settings.ruleset.codeScanning.ESLint`,
 | `roles` | `maintainers` (the review gate and maintainer warning levels) and `trustedBots` (skip disclosure, DCO and title checks). |
 | `links.policyBase` | Where findings link: this repository's documents on `main`. |
 | `labels` | The process labels from `AI_POLICY.md#labels` and `house-sync`. |
-| `conventions.rules` | Conventional pull request titles (a warning for the owner), and warnings for emoji, em and en dashes, and unticked checklist items. |
+| `conventions.rules` | Conventional pull request titles (a warning for the owner), warnings for emoji, em and en dashes, and unticked checklist items, and an error when a pull request names no work item it closes (`Closes: EVE-123`); trusted bots are exempt. |
 | `commits` | DCO sign-off and AI attribution checks; a maintainer's own pull request gets warnings, except an AI sign-off. |
 | `disclosure` | The AI disclosure in the pull request body; AI-assisted pull requests open as drafts. |
 | `reviews.gate` | Two maintainer approvals for an outside author, one for a maintainer; open while fewer than two maintainers are listed. |
