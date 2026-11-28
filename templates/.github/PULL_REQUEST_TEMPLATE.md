@@ -15,7 +15,7 @@ read every changed line and run it yourself.
 
 <!-- Every PR must reference the Plane work item and GitHub issue it resolves; use non-closing "Refs" instead of "Closes" for partial delivery. -->
 
-Closes: EVE-<n>
+Closes: <task-manager-ref>
 Closes #<github issue>
 
 ## What changed and why
