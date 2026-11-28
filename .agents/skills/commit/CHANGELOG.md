@@ -8,6 +8,10 @@ pointer at the bottom naming the cutoff version when you trim.
 One terse line per change. If an entry wants a second sentence, that sentence
 belongs in a reference file and the line points at it.
 
+## 2026-11-28
+
+- EVE-332: a maintainer's own PR is certified by `Accountable human` alone under AI-03; no self-approval.
+
 ## 2026-11-20
 
 - Separate agent provenance from human PR DCO certification using author identity, not the tool that made a commit.
