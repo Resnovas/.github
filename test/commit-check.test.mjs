@@ -115,14 +115,14 @@ test('signatures bind the author account without platform or per-tool key rules'
   assert.ok(check({ ...commit, signature: null, message: 'Signed-off-by: maintainer <human@example.com>' }).length > 0)
 })
 
-test('agent provenance needs independent exact-head human certification, never just a trailer or PR fields', () => {
+test('an outside agent PR needs both AI-21 fields and an exact-head maintainer DCO approval', () => {
   const headSha = 'a'.repeat(40)
   const body = 'DCO certification: I certify the Developer Certificate of Origin for all changes in this pull request.'
   const approval = { id: 23, state: 'APPROVED', commit_id: headSha, body, user: { login: 'maintainer', type: 'User' } }
-  const packet = { headSha, commitsComplete: true, commitKinds: ['human', 'agent'], humanLogins: ['maintainer'], accountableHuman: '@maintainer', humanReview: 'Reviewed the patch and tests.', reviewsComplete: true, reviews: [] }
+  const packet = { headSha, commitsComplete: true, commitKinds: ['human', 'agent'], authorLogin: 'contributor', authorPermission: 'read', humanLogins: ['maintainer'], accountableHuman: '@contributor', humanReview: 'Reviewed the patch and tests.', reviewsComplete: true, reviews: [] }
   const check = commitPolicy.checkPullRequestCertification
   assert.deepEqual(checkMessage('fix: x\n\nSigned-off-by: Cursor Agent <cursoragent@cursor.com>', { name: 'Cursor Agent', email: 'cursoragent@cursor.com' }), [])
-  assert.match(check(packet).join('\n'), /human.*approval/i)
+  assert.match(check(packet).join('\n'), /maintainer other than the author/)
   assert.deepEqual(check({ ...packet, reviews: [approval] }), [])
   // Ordinary human PRs do not require impossible self-approval.
   for (const commitKinds of [['human'], ['trusted-bot'], ['human', 'trusted-bot']]) {
@@ -132,20 +132,41 @@ test('agent provenance needs independent exact-head human certification, never j
     { commitKinds: [] }, { commitKinds: ['unknown'] }, { commitKinds: undefined },
     { commitsComplete: false }, { commitsComplete: undefined }, { humanLogins: [] },
     { headSha: '' }, { headSha: 'b'.repeat(40) }, { reviewsComplete: false },
-    { accountableHuman: '@someone-else' }, { humanReview: '' },
+    { accountableHuman: '' }, { humanReview: '' }, { humanReview: undefined },
+    // Write access is not maintainership; a free-text claim never is.
+    { authorPermission: 'write', humanReview: '' }, { authorPermission: undefined, humanReview: '' },
     { reviews: [{ ...approval, state: 'DISMISSED' }] },
     { reviews: [{ ...approval, state: 'COMMENTED' }] },
     { reviews: [{ ...approval, body: 'Looks good' }] },
     { reviews: [{ ...approval, body: `\`\`\`\n${body}\n\`\`\`` }] },
     { reviews: [{ ...approval, body: 'Signed-off-by: maintainer <maintainer@example.com>' }] },
     { reviews: [{ ...approval, user: { login: 'maintainer', type: 'Bot' } }] },
-    { accountableHuman: '@cursoragent', reviews: [{ ...approval, user: { login: 'cursoragent', type: 'User' } }] },
+    { reviews: [{ ...approval, user: { login: 'cursoragent', type: 'User' } }] },
+    // The author never certifies their own outside contribution.
+    { authorLogin: 'maintainer', reviews: [approval] },
     { reviews: [{ ...approval, id: 0 }] },
     { reviews: [approval, { ...approval, id: 24, state: 'CHANGES_REQUESTED' }] },
     { reviews: [{ ...approval, id: 24, state: 'DISMISSED' }, approval] },
   ]) assert.ok(check({ ...packet, reviews: [approval], ...changed }).length > 0, JSON.stringify(changed))
   // A fresh explicit approval supersedes an earlier rejection, regardless of API order.
   assert.deepEqual(check({ ...packet, reviews: [{ ...approval, id: 24 }, { ...approval, state: 'CHANGES_REQUESTED' }] }), [])
+  // One maintainer's approval suffices even when another has not reviewed.
+  assert.deepEqual(check({ ...packet, humanLogins: ['other', 'maintainer'], reviews: [approval] }), [])
+})
+
+test('a maintainer-authored agent PR is certified by Accountable human alone', () => {
+  const check = commitPolicy.checkPullRequestCertification
+  const packet = { headSha: 'a'.repeat(40), commitsComplete: true, commitKinds: ['agent'], authorLogin: 'TGTGamer', accountableHuman: 'tgtgamer' }
+  // No Human review, no review data, no self-approval: GitHub cannot supply one.
+  for (const authorPermission of ['admin', 'maintain']) {
+    assert.deepEqual(check({ ...packet, authorPermission }), [], authorPermission)
+    assert.deepEqual(check({ ...packet, authorPermission, accountableHuman: '@TGTGamer', humanReview: '' }), [])
+  }
+  for (const changed of [{ accountableHuman: '' }, { accountableHuman: undefined }, { accountableHuman: '@someone-else' }, { authorLogin: undefined }]) {
+    assert.match(check({ ...packet, authorPermission: 'admin', ...changed }).join('\n'), /Accountable human|maintainer other than the author/, JSON.stringify(changed))
+  }
+  // Classification still fails closed before the maintainer path.
+  assert.ok(check({ ...packet, authorPermission: 'admin', commitsComplete: false }).length > 0)
 })
 
 test('an AI co-author names the model, and host attribution lines are rejected', () => {

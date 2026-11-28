@@ -46,7 +46,7 @@ feat(billing): add proration preview
 Signed-off-by: Jane Doe <jane@example.com>
 ```
 
-- Every ordinary commit needs an author-matched sign-off, however small. An agent identity's trailer is provenance, not certification. The human certifies agent-authored contributions through the exact-head approved-review path in [AI-03](AI_POLICY.md#ai-03) and reviews/merges the PR. A later push needs a fresh certification. Human-authored PRs retain ordinary sign-off and AI-21 fields without self-approval.
+- Every ordinary commit needs an author-matched sign-off, however small. An agent identity's trailer is provenance, not certification. The human certifies agent-authored contributions through [AI-03](AI_POLICY.md#ai-03): a maintainer's own PR needs only `Accountable human`; an outside PR also needs `Human review` and an exact-head maintainer approval, renewed after every push. Human-authored PRs retain ordinary sign-off and AI-21 fields without self-approval.
 - The address in the sign-off **must** match the commit author's address, or the check fails.
 - A human certification covers the AI-produced parts as well as the human's own.
 An agent's own sign-off never supplies that human certification.

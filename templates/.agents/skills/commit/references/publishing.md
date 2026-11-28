@@ -12,7 +12,9 @@ withholding the pull request entirely. A pull request an agent opens is
 always a draft (`AI_POLICY.md` AI-20, AI-31), and its description fills in
 the AI disclosure: `AI level: autonomous` and `AI tools:` naming each tool
 and model (AI-01, AI-32), leaving `Accountable human` and `Human review` for
-the person who marks it ready.
+the person who marks it ready. On a maintainer's own PR, AI-03 needs only
+`Accountable human` (the maintainer's handle) when the maintainer has said
+so; `Human review` may stay blank and no self-approval is needed.
 
 ## Safety
 
