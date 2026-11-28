@@ -69,7 +69,7 @@ A repository can add its own labels. Labels the preset does not list are left al
 
 ## <a id="conventions"></a>`conventions`: titles and style
 
-Five rules, checked on every pull request (trusted bots are exempt from all five):
+Six rules, checked on every pull request (trusted bots are exempt from all six):
 
 | Rule | What it checks | Level |
 | --- | --- | --- |
@@ -78,6 +78,7 @@ Five rules, checked on every pull request (trusted bots are exempt from all five
 | `no-emoji` | No emoji in the title or description. | Warning |
 | `no-long-dashes` | No em or en dashes in the title or description. | Warning |
 | `checklist-done` | No unticked `- [ ]` checklist items in the description: say what was done instead. | Warning |
+| `closing-reference` | The pull request names the work item it closes: a closing keyword and a reference in the description, such as `Closes: EVE-123` or `Closes #123`, or a Linear key in the branch or title (smartcloud's `linksIssue` condition). Only the trusted bots are exempt, by author. | Error |
 
 Titles matter because the merge queue squashes a pull request into one commit named by its title, and conventional commits drive the changelog and the version number.
 

@@ -150,6 +150,19 @@ conventions:
             condition:
               - type: descriptionMatches
                 condition: '/^[ \t]*[-*+] \[ \]/m'
+    # Every pull request names the work item it closes (EVE-330). Only the
+    # trusted bots, GitHub-native automations such as Dependabot, the house
+    # sync and the Graphify snapshot, are exempt, by author; nothing else is.
+    closing-reference:
+      on: [pullRequest]
+      message: 'Name the work item this pull request closes in its description, for example "Closes: EVE-123" or "Closes #123". See https://github.com/Resnovas/.github/blob/main/CONTRIBUTING.md#Description'
+      when:
+        requires: 1
+        condition:
+          - type: creatorMatches
+            condition: '/^(dependabot|renovate|github-actions|resnovas-smartcloud)\[bot\]$/i'
+          - type: linksIssue
+            condition: true
 
 # DCO sign-off and AI attribution (AI-02, AI-03). An AI sign-off is an error
 # for everyone; anything else on a maintainer's own pull request is a warning.
