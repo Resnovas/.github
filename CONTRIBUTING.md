@@ -136,7 +136,9 @@ A single commit that mixes unrelated changes is rejected outright.
 
 ### <a id="Description"></a>Describing your change
 
-The pull request template has five parts: the work item and issue it closes, what changed and why, the evidence, context (only if needed), and the AI disclosure.
+The pull request template is built for a one-second review. The visible part is, in order: a two-or-three-line summary, before and after screenshots or GIFs for UI changes, a high-level Mermaid diagram of changed code paths, risks, one line of links (`Closes: <PREFIX-n> · Closes #n`, or `Refs` for partial delivery), and what you need from the maintainer, only if blocked.
+Decisions, security context, evidence, the change list and the AI disclosure go in its collapsed sections.
+Link to policy rather than arguing it in the description.
 
 - Name the work item the pull request closes with a closing reference, such as `Closes: EVE-123` or `Closes #123`.
 The `closing-reference` check fails without one; only the trusted bots are exempt.
