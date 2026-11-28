@@ -140,7 +140,7 @@ The pull request template is built for a one-second review. The visible part is,
 Decisions, security context, evidence, the change list and the AI disclosure go in its collapsed sections.
 Link to policy rather than arguing it in the description.
 
-- Name the work item the pull request closes with a closing reference, such as `Closes: EVE-123` or `Closes #123`.
+- Name the work item the pull request closes with a closing reference, such as `Closes: EVE-<number>` or `Closes #<number>`.
 The `closing-reference` check fails without one; only the trusted bots are exempt.
 - Describe the code in the pull request, and nothing else.
 No conversation history, prompts, or background the code does not need.
