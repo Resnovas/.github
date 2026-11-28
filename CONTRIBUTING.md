@@ -136,7 +136,7 @@ A single commit that mixes unrelated changes is rejected outright.
 
 ### <a id="Description"></a>Describing your change
 
-The pull request template has four parts: what changed and why, the evidence, context (only if needed), and the AI disclosure.
+The pull request template has five parts: the work item and issue it closes, what changed and why, the evidence, context (only if needed), and the AI disclosure.
 
 - Describe the code in the pull request, and nothing else.
 No conversation history, prompts, or background the code does not need.
