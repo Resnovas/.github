@@ -45,7 +45,7 @@ These Markdown documents sit at the root of every repository. GitHub links sever
 | `.github/ISSUE_TEMPLATE/documentation.yml` | Extendable | The documentation form: which page, the kind of problem (inaccurate, out of date, missing or unclear), what is wrong, the proposed correction and its source, duplicate search, AI level and tools. Labels the issue `documentation`. | Extra fields with ids of their own. |
 | `.github/ISSUE_TEMPLATE/performance.yml` | Extendable | The performance form: version, the steps measured, the measurements and how they were taken, what was expected, the environment, an optional profile, duplicate search, AI level and tools. Labels the issue `performance`. | Extra fields with ids of their own. |
 | `.github/ISSUE_TEMPLATE/config.yml` | Extendable | Turns off blank issues, and links to private security reporting and to Discussions. | More contact links. |
-| `.github/PULL_REQUEST_TEMPLATE.md` | Extendable | The pull request description: what changed and why, evidence, context, and the AI disclosure fields smartcloud reads. | Extra sections after `house:local`. |
+| `.github/PULL_REQUEST_TEMPLATE.md` | Extendable | The pull request description: the closing references to the Plane work item and GitHub issue, what changed and why, evidence, context, and the AI disclosure fields smartcloud reads. | Extra sections after `house:local`. |
 
 ## <a id="workflows"></a>Workflows
 

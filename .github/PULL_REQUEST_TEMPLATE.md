@@ -11,6 +11,13 @@ Using an AI tool? Open this as a draft, and mark it ready only once you have
 read every changed line and run it yourself.
 -->
 
+## Closes
+
+<!-- Every PR must reference the Plane work item and GitHub issue it resolves; use non-closing "Refs" instead of "Closes" for partial delivery. -->
+
+Closes: <task-manager-ref>
+Closes #<github issue>
+
 ## What changed and why
 
 <!-- The behaviour change first, then why. Reference the verified task issues with non-closing "Refs" for partial delivery; use closing keywords only when whole-issue acceptance is verified. -->
