@@ -10,6 +10,7 @@ belongs in a reference file and the line points at it.
 
 ## 2026-11-28
 
+- HOUSERULES-1: publishing points PR bodies at the one-second-review template shape in `creating-pull-requests`.
 - EVE-332: a maintainer's own PR is certified by `Accountable human` alone under AI-03; no self-approval.
 
 ## 2026-11-20
