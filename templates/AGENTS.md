@@ -42,8 +42,8 @@ Linear is the durable coordination record. File internal defects there and upstr
 ## When things go wrong
 - If the same error comes back three times, stop. Write a research task file and suggest a fresh session.
 - If an area has failed in two sessions, suggest a self-audit of AGENTS.md and the docs before more fixes.
-- Recommend things even if I didn't ask: server access, real test data, a bigger rethink. Say why.
-- Put anything that changes what I'll see at the top of every plan.
+- Recommend things even if Jonathan, the maintainer, didn't ask: server access, real test data, a bigger rethink. Say why.
+- Put anything that changes what Jonathan will see at the top of every plan.
 - Never call a deploy done until the build-info commit matches.
 - Keep docs short. When a file passes its length limit, condense, split or archive it.
 
