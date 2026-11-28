@@ -19,5 +19,5 @@ import { funnel } from './tools/lint/funnel.mjs'
 // The house ships tooling, not production TypeScript. Consumer contracts use their existing parser.
 export default [
   { ignores: ['.amp/**', 'node_modules/**', '.claude/**', '.agents/**', 'graphify-out/**'] },
-  { ...funnel, files: ['test/**/*.mjs', 'scripts/**/*.mjs', 'tools/lint/**/*.mjs', 'tools/verification/**/*.mjs', 'templates/tools/lint/**/*.mjs', 'templates/tools/verification/**/*.mjs'] },
+  { ...funnel, files: ['test/**/*.mjs', 'scripts/**/*.mjs', 'tools/lint/**/*.mjs', 'tools/verification/**/*.mjs', 'templates/tools/lint/**/*.mjs', 'templates/tools/verification/**/*.mjs', 'tools/security/**/*.mjs', 'templates/tools/security/**/*.mjs'] },
 ]
