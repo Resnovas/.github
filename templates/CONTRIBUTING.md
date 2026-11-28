@@ -138,7 +138,7 @@ A single commit that mixes unrelated changes is rejected outright.
 
 The pull request template has five parts: the work item and issue it closes, what changed and why, the evidence, context (only if needed), and the AI disclosure.
 
-- Name the work item the pull request closes with a closing reference, such as `Closes: EVE-123` or `Closes #123`.
+- Name the work item the pull request closes with a closing reference, such as `Closes: EVE-<number>` or `Closes #<number>`.
 The `closing-reference` check fails without one; only the trusted bots are exempt.
 - Describe the code in the pull request, and nothing else.
 No conversation history, prompts, or background the code does not need.

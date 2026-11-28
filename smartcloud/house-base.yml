@@ -155,7 +155,7 @@ conventions:
     # sync and the Graphify snapshot, are exempt, by author; nothing else is.
     closing-reference:
       on: [pullRequest]
-      message: 'Name the work item this pull request closes in its description, for example "Closes: EVE-123" or "Closes #123". See https://github.com/Resnovas/.github/blob/main/CONTRIBUTING.md#Description'
+      message: 'Name the work item this pull request closes in its description, for example "Closes: EVE-<number>" or "Closes #<number>". See https://github.com/Resnovas/.github/blob/main/CONTRIBUTING.md#Description'
       when:
         requires: 1
         condition:
