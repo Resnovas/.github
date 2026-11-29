@@ -13,7 +13,7 @@
 #              category, so existing alerts carry over.
 #
 # A repository tunes the analysis with .github/codeql/codeql-config.yml, for
-# example paths-ignore for vendored source; queries it lists are added to
+# example paths-ignore for generated source; queries it lists are added to
 # security-extended. The config is read from the base commit on pull requests
 # and merge queue entries, like the workflow itself, so a change cannot narrow
 # its own scan; a config change applies once it merges. Uses only the workflow
@@ -57,7 +57,7 @@ jobs:
             # as before, rather than stopping the scan.
             changed=$(gh api "repos/$REPOSITORY/compare/$BASE...$HEAD" --jq '
               [.files[]? | select(.status != "removed") | .filename
-               | select(test("^(externals|vendor|node_modules|dist)/|/(vendor|node_modules|dist)/") | not)
+               | select(test("(^|/)(externals|vendor|node_modules|dist)/") | not)
                | capture("\\.(?<ext>[A-Za-z0-9]+)$")?.ext | ascii_downcase]
               | unique
             ') || {
@@ -107,6 +107,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Exclude reference code from extraction and autobuild in every consumer.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !**/externals/
 
       - name: Read the analysis config from the base commit
         id: config

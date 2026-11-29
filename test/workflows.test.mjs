@@ -16,8 +16,10 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { execFileSync } from 'node:child_process'
+import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
 import { createRequire } from 'node:module'
@@ -315,6 +317,40 @@ test('the house release runs on push to the default branch, not only by hand', (
 // without package.json, so pnpm/action-setup found no pnpm version and every
 // nightly failed. A job checks out the repository once, or sparsely only when
 // it never checks out again.
+test('the reusable CodeQL checkout omits root and nested externals but keeps neighboring source', () => {
+  const workflow = workflows.find(({ path }) => path === '.github/workflows/codeql.yml')
+  const analyze = jobs(workflow).find(({ name }) => name === 'analyze')
+  assert.ok(analyze.lines.includes('          sparse-checkout-cone-mode: false'))
+  const start = analyze.lines.indexOf('          sparse-checkout: |')
+  assert.ok(start >= 0)
+  const patterns = []
+  for (const line of analyze.lines.slice(start + 1)) {
+    if (!line.startsWith('            ')) break
+    patterns.push(line.trim())
+  }
+
+  const worktree = mkdtempSync(join(tmpdir(), 'house-codeql-scope-'))
+  const git = (...args) => execFileSync('git', args, { cwd: worktree, stdio: 'pipe' })
+  const kept = ['app.ts', 'nested/app.ts', 'nested/externals-tools/app.ts', '.github/workflows/check.yml']
+  const omitted = ['externals/reference.ts', 'nested/externals/reference.ts']
+  try {
+    git('init', '--quiet')
+    for (const file of [...kept, ...omitted]) {
+      const path = join(worktree, file)
+      mkdirSync(dirname(path), { recursive: true })
+      writeFileSync(path, '')
+    }
+    git('add', '.')
+    git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.com', '-c', 'commit.gpgsign=false',
+      'commit', '--quiet', '-m', 'fixture')
+    git('sparse-checkout', 'set', '--no-cone', ...patterns)
+    for (const file of kept) assert.ok(existsSync(join(worktree, file)), file)
+    for (const file of omitted) assert.ok(!existsSync(join(worktree, file)), file)
+  } finally {
+    rmSync(worktree, { recursive: true, force: true })
+  }
+})
+
 test('no job checks out sparsely and then checks out again', () => {
   const mixed = workflows
     .flatMap(jobs)

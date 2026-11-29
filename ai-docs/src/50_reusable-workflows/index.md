@@ -86,6 +86,10 @@ adds or changes (compare API, `base...head`), skipping `externals/`,
 `vendor/`, `node_modules/` and `dist/`, and always adds `actions`. A failed
 comparison warns and falls back to the repository languages; never let it fail
 the scan. Keep the extension map in step with the language map above it.
+The analysis checkout uses a non-cone sparse pattern to omit every
+`externals/` directory. This keeps reference source off disk for both
+source extraction and autobuild while preserving each consumer's trusted
+config and queries. Managed GitHub Code Quality has a separate checkout.
 
 Release-tool rationale is maintained in `templates/tools/release/`: output helpers
 do not write when the workflow destination is absent/empty; Nx owns changelog links

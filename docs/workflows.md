@@ -83,11 +83,15 @@ If the list of changed files cannot be read, the job warns "Could not list the c
 
 **Inputs.** None.
 
+The shared CodeQL checkout omits every directory named `externals`.
+Put reference snapshots there. Keep source needed by an autobuild outside it.
+GitHub's managed Code Quality workflow has its own source scope.
+
 **Configuration.** Optional `.github/codeql/codeql-config.yml` in the repository, for example:
 
 ```yaml
 paths-ignore:
-  - externals/
+  - generated/
 ```
 
 Queries it lists are added to `security-extended`.
