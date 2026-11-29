@@ -23,7 +23,7 @@ import { pathToFileURL } from 'node:url'
 // Products use their own dependency graph; these paths are not a synced selector.
 const rendered = ['render', 'values', 'ai-docs', 'funnel-lint']
 const owners = [
-  [/^templates\//, rendered],
+  [/^(?:templates\/|\.github\/dependabot\.yml$)/, rendered],
   [/^(?:scripts\/render\.mjs|scripts\/lib\/(?:render|values|managed)\.mjs|house\.yml|smartcloud\/|\.github\/smartcloud\.yml$)/, [...rendered, 'managed', 'commit-check']],
   [/^(?:templates\/)?tools\/dev\//, ['render', 'commit-check', 'funnel']],
   [/^(?:templates\/)?tools\/license\//, ['check-headers', 'funnel-lint']],

@@ -46,6 +46,7 @@ updates:
     cooldown:
       default-days: 7
     versioning-strategy: increase
+    ignore: []
     commit-message:
       prefix: chore
       include: scope

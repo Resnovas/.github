@@ -27,12 +27,25 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { list, loadValues, parseValues } from '../scripts/lib/values.mjs'
-import { renderAll } from '../scripts/lib/render.mjs'
+import { renderAll, renderText } from '../scripts/lib/render.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const templates = join(root, 'templates')
 const house = loadValues(join(root, 'house.yml'))
 const preset = readFileSync(join(root, 'smartcloud', 'house-base.yml'), 'utf8').split('\n')
+
+test('the npm Dependabot ignore list defaults to empty and accepts repository entries', () => {
+  const template = readFileSync(join(templates, '.github', 'dependabot.yml'), 'utf8')
+  const readIgnore = (values) => {
+    const rendered = renderText(template, values)
+    const npm = rendered.split('  - package-ecosystem: npm\n')[1]
+    return JSON.parse(npm.match(/^    ignore: (.+)$/m)[1])
+  }
+  const ignores = [{ 'dependency-name': 'example', 'update-types': ['version-update:semver-major'] }]
+
+  assert.deepEqual(readIgnore({}), [])
+  assert.deepEqual(readIgnore({ DEPENDABOT_NPM_IGNORE: JSON.stringify(ignores) }), ignores)
+})
 
 // Root-only keys: smartcloud sets REPOSITORY itself, and sync.exclude is the
 // preset's equivalent of HOUSE_EXCLUDE.

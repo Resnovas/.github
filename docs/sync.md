@@ -159,6 +159,7 @@ This repository renders its own root from [`house.yml`](../house.yml) instead, b
 | `TRUSTED_BOTS` | The automation accounts named as exempt in `GOVERNANCE.md`, `DCO.md`, `AI_POLICY.md`, `APPROVAL_POLICY.md` and `CONTRIBUTING.md`. Comma separated. | `dependabot[bot], renovate[bot], github-actions[bot], resnovas-smartcloud[bot]` |
 | `CODE_SCANNING_GATE` | Whether `GOVERNANCE.md` says merges are blocked on CodeQL findings. `true` or `false`. | `true` |
 | `HOUSE_PRESET` | The preset file the synced `.github/smartcloud.yml` extends. Per repository (default shown); set it only for an approved exception (see [The base preset](preset.md#base)). | `house.yml` |
+| `DEPENDABOT_NPM_IGNORE` | JSON list of ignore entries for the root npm update. Set it in the repository's `sync.values`. | `[]` |
 
 A value the preset sets is fixed, so a repository cannot change it. The organisation values (`ORG_NAME`, `LEGAL_HOLDER`, `PACKAGE_SCOPE`, `CONDUCT_CONTACT` and `SPONSORS`) are not in the preset: the templates write them with the Resnovas value as the default (`{{ORG_NAME:-Resnovas}}`), so a repository of another organisation names its own owner in its `.github/smartcloud.yml`, after the `house:local` line:
 
@@ -172,6 +173,16 @@ sync:
 A repository that needs a different licence altogether excludes `LICENSE` and keeps its own.
 A template that uses a placeholder with no value fails the sync, so a new placeholder needs its value in the preset in the same change.
 A placeholder may carry a default, written `{{KEY:-default}}`: it becomes the default when no value is set, and the value when one is. Use it for a value each repository may set for itself but need not; a plain `{{KEY}}` must always have a value.
+
+To pause major npm version updates for one package, add the following to the repository's existing `sync.values` in `.github/smartcloud.yml`. Keep the JSON list as a YAML string.
+
+```yaml
+sync:
+  values:
+    DEPENDABOT_NPM_IGNORE: '[{"dependency-name":"example","update-types":["version-update:semver-major"]}]'
+```
+
+Merge the next House sync pull request to apply the list. If Dependabot cannot read the result, check that the value is a JSON list and that each entry uses the [Dependabot ignore options](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference#ignore--).
 
 ### <a id="values-and-settings"></a>Values that describe a setting
 
