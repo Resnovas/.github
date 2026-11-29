@@ -318,7 +318,7 @@ test('the house release runs on push to the default branch, not only by hand', (
 // nightly failed. A job checks out the repository once, or sparsely only when
 // it never checks out again.
 test('the reusable CodeQL checkout omits root and nested externals but keeps neighboring source', () => {
-  const workflow = workflows.find(({ path }) => path === '.github/workflows/codeql.yml')
+  const workflow = workflows.find(({ path }) => path === join('.github/workflows', 'codeql.yml'))
   const analyze = jobs(workflow).find(({ name }) => name === 'analyze')
   assert.ok(analyze.lines.includes('          sparse-checkout-cone-mode: false'))
   const start = analyze.lines.indexOf('          sparse-checkout: |')
@@ -354,7 +354,7 @@ test('the reusable CodeQL checkout omits root and nested externals but keeps nei
 // GitHub's managed Code Quality scan has no path filter, so House runs the same
 // suite itself on the externals-free checkout and never uploads the results.
 test('the reusable CodeQL quality job runs the managed suite without externals and uploads nothing', () => {
-  const workflow = workflows.find(({ path }) => path === '.github/workflows/codeql.yml')
+  const workflow = workflows.find(({ path }) => path === join('.github/workflows', 'codeql.yml'))
   const all = jobs(workflow)
   const analyze = all.find(({ name }) => name === 'analyze')
   const quality = all.find(({ name }) => name === 'quality')
