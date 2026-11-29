@@ -351,6 +351,35 @@ test('the reusable CodeQL checkout omits root and nested externals but keeps nei
   }
 })
 
+// GitHub's managed Code Quality scan has no path filter, so House runs the same
+// suite itself on the externals-free checkout and never uploads the results.
+test('the reusable CodeQL quality job runs the managed suite without externals and uploads nothing', () => {
+  const workflow = workflows.find(({ path }) => path === '.github/workflows/codeql.yml')
+  const all = jobs(workflow)
+  const analyze = all.find(({ name }) => name === 'analyze')
+  const quality = all.find(({ name }) => name === 'quality')
+  assert.ok(quality, 'quality job')
+  assert.ok(quality.lines.includes('    needs: languages'))
+  const sparse = (job) => {
+    const start = job.lines.indexOf('          sparse-checkout: |')
+    assert.ok(start >= 0)
+    const patterns = []
+    for (const line of job.lines.slice(start + 1)) {
+      if (!line.startsWith('            ')) break
+      patterns.push(line.trim())
+    }
+    return patterns
+  }
+  assert.deepEqual(sparse(quality), sparse(analyze))
+  const text = quality.lines.join('\n')
+  assert.match(text, /queries: code-quality\n\s+config: \|\n\s+disable-default-queries: true\n/)
+  assert.doesNotMatch(text, /config-file:/)
+  assert.doesNotMatch(text, /analysis-kinds:/)
+  assert.match(text, /upload: never/)
+  assert.doesNotMatch(text, /security-events: write/)
+  assert.match(text, /"\$LANGUAGE" = actions/)
+})
+
 test('no job checks out sparsely and then checks out again', () => {
   const mixed = workflows
     .flatMap(jobs)

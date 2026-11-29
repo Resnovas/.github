@@ -89,7 +89,18 @@ the scan. Keep the extension map in step with the language map above it.
 The analysis checkout uses a non-cone sparse pattern to omit every
 `externals/` directory. This keeps reference source off disk for both
 source extraction and autobuild while preserving each consumer's trusted
-config and queries. Managed GitHub Code Quality has a separate checkout.
+config and queries.
+
+The `quality` job replaces managed GitHub Code Quality, which has no path
+filter. It reuses the `languages` matrix minus `actions`, the same sparse
+checkout, and the managed scan's query set (`queries: code-quality` with an
+inline `disable-default-queries: true`) and no repository config, so the
+queries match. Analyze runs with `upload: never`: custom workflows cannot
+upload to the Code Quality endpoint (`analysis-kinds: code-quality` is
+internal to the CodeQL Action and refused outside dynamic workflows), and
+code scanning must not gain quality alerts. Findings go to the job summary
+and the `house-quality-sarif-<language>` artifact. Keep the managed scan where
+`settings.ruleset.codeQuality` is set; that rule reads only managed results.
 
 Release-tool rationale is maintained in `templates/tools/release/`: output helpers
 do not write when the workflow destination is absent/empty; Nx owns changelog links
