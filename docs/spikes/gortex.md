@@ -62,6 +62,12 @@ Graphify's natural-language `query` is weak for "who calls X". It follows `call`
 | Graphify Eventiva snapshot is about 74% document nodes; smartcloud reads the graph | **Confirmed (74.1%)** | 17,064 of 23,041 nodes, with 941 doc-to-code and 4,251 doc-to-doc `references`. The smartcloud consumer is outside this repo and was not re-verified here. |
 | Pre-1.0; rename writes by default; example CI installs `@latest` | **Confirmed** | 0.x releases (SemVer allows breaking changes before 1.0). `rename_symbol` writes unless `dry_run: true`. `examples/.github/workflows/gortex-architecture.yml:31` uses `go install ...@latest`. |
 
+**Release versus main.** I checked main `5b9017a` (a sparse checkout, not built or run) for anything that would change the verdict. Nothing does:
+
+- **Effect contracts:** `internal/contracts` on main has the same 153 files as the tag and still no Effect detector. The only hit for `HttpApi|Rpc.make|RpcGroup|Entity.make|Workflow.make` is the gRPC helper `rpcGroupID` in `matcher.go`. The unreleased `docs/upgrade-v0.64.12.md` changes only when linked-worktree contract analysis runs.
+- **Workspace packages:** `docs/multi-repo.md:590` on main (How it works, Cross-repo edges, Limits) says "The importing repository's own packages, `npm:` aliases and workspace paths that escape the repository are not linked by this pass". That is Eventiva's `@eventiva/*` case, so the 7 of 69 result is documented behaviour, not a regression. The same sentence is at line 496 at the tag, which makes upstream draft 2 a feature request against a documented limit.
+- **Notebook:** on main, the `notebook` tool description (`internal/mcp/tools_notebook.go:35`) still promises `.gortex/notebook/<id>.md` entries that "are checked into git", with the 30-day TTL pruner (`:30`). The manager underneath (`internal/mcp/notebook.go:57-79`) still opens `<repo>/.gortex/sidecar.sqlite` with `ttl: 30 * 24 * time.Hour`. Both files are identical to the tag.
+
 ## Effect-TS contract gap
 
 Ground truth comes from [effect_endpoints.py](gortex/scripts/effect_endpoints.py), checked by hand ([effect-ground-truth.tsv](gortex/evidence/effect-ground-truth.tsv)). Eventiva serves its HTTP surface per tenant and per action, so routes are template paths.
