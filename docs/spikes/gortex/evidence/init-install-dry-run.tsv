@@ -1,0 +1,436 @@
+plan	agent	action	path	keys
+init-dry-run-dotgithub	claude-code	skip	<repo>/.mcp.json	
+init-dry-run-dotgithub	claude-code	would-create	<repo>/.claude/settings.json	permissions
+init-dry-run-dotgithub	claude-code	would-create	<repo>/.claude/settings.local.json	hooks
+init-dry-run-dotgithub	claude-code	would-merge	<repo>/AGENTS.md	communities-block
+init-dry-run-dotgithub	claude-code	skip	<repo>/CLAUDE.md	
+init-dry-run-dotgithub	claude-code	skip	<repo>/CLAUDE.md	agents-import
+init-dry-run-dotgithub	claude-code	would-create	<repo>/.claude/skills/generated/gortex-tools-test-process-1-dirs-start/SKILL.md	
+init-dry-run-dotgithub	claude-code	would-create	<repo>/.claude/skills/generated/gortex-test-15-dirs/SKILL.md	
+init-dry-run-dotgithub	claude-code	would-create	<repo>/.claude/skills/generated/gortex-tools-test-process-1-dirs-run/SKILL.md	
+init-dry-run-dotgithub	claude-code	would-create	<repo>/.claude/skills/generated/gortex-test-10-dirs/SKILL.md	
+init-dry-run-dotgithub	claude-code	would-create	<repo>/.claude/skills/generated/gortex-tools-release-2-dirs-preview/SKILL.md	
+init-dry-run-dotgithub	claude-code	would-create	<repo>/.claude/skills/generated/gortex-2-dirs-refresh/SKILL.md	
+init-dry-run-dotgithub	claude-code	would-create	<repo>/.claude/skills/generated/gortex-tools-test-process-2-dirs/SKILL.md	
+init-dry-run-dotgithub	claude-code	would-create	<repo>/.claude/skills/generated/gortex-tools-test-process-1-dirs-basiclimits/SKILL.md	
+init-dry-run-dotgithub	claude-code	would-create	<repo>/.claude/skills/generated/gortex-tools-test-process-1-dirs-startup/SKILL.md	
+init-dry-run-dotgithub	claude-code	would-create	<repo>/.claude/skills/generated/gortex-tools-release-2-dirs-publish/SKILL.md	
+init-dry-run-dotgithub	claude-code	would-create	<repo>/.claude/skills/generated/gortex-test-6-dirs/SKILL.md	
+init-dry-run-dotgithub	claude-code	would-create	<repo>/.claude/skills/generated/gortex-1-dirs-parsereleaseconfig/SKILL.md	
+init-dry-run-dotgithub	claude-code	would-create	<repo>/.claude/skills/generated/gortex-tools-release-parsereleaseconfig/SKILL.md	
+init-dry-run-dotgithub	claude-code	would-create	<repo>/.claude/skills/generated/gortex-tools-release-2-dirs-trim/SKILL.md	
+init-dry-run-dotgithub	claude-code	would-create	<repo>/.claude/skills/generated/gortex-release-2-dirs/SKILL.md	
+init-dry-run-dotgithub	claude-code	would-create	<repo>/.claude/skills/generated/gortex-1-dirs-nightlyversion/SKILL.md	
+init-dry-run-dotgithub	claude-code	would-create	<repo>/.claude/skills/generated/gortex-tools-release-nightlyversion/SKILL.md	
+init-dry-run-dotgithub	claude-code	would-create	<repo>/.claude/skills/generated/gortex-tools-release-2-dirs-replace/SKILL.md	
+init-dry-run-dotgithub	claude-code	would-create	<repo>/.claude/skills/generated/gortex-2-dirs-loadreleaseconfig/SKILL.md	
+init-dry-run-dotgithub	claude-code	would-create	<repo>/.claude/skills/generated/gortex-2-dirs-push/SKILL.md	
+init-dry-run-dotgithub	cursor	would-merge	<repo>/.cursor/mcp.json	mcpServers
+init-dry-run-dotgithub	cursor	would-create	<repo>/.cursor/rules/gortex-workflow.mdc	
+init-dry-run-dotgithub	cursor	would-create	<repo>/.cursor/rules/gortex-communities.mdc	
+init-dry-run-dotgithub	antigravity	would-create	~/.gemini/antigravity/mcp_config.json	mcpServers
+init-dry-run-dotgithub	antigravity	would-create	~/.gemini/config/mcp_config.json	mcpServers
+init-dry-run-dotgithub	antigravity	would-create	~/.gemini/settings.json	hooks
+init-dry-run-dotgithub	antigravity	would-create	~/.gemini/antigravity/knowledge/gortex-workflow/metadata.json	
+init-dry-run-dotgithub	antigravity	would-create	~/.gemini/antigravity/knowledge/gortex-workflow/artifacts/gortex-instructions.md	
+init-dry-run-dotgithub	codex	would-create	~/.codex/config.toml	features,hooks,mcp_servers
+init-dry-run-dotgithub	codex	would-merge	<repo>/AGENTS.md	communities-block
+init-dry-run-dotgithub	codex	would-create	<repo>/.agents/skills/gortex-tools-test-process-1-dirs-start/SKILL.md	
+init-dry-run-dotgithub	codex	would-create	<repo>/.agents/skills/gortex-test-15-dirs/SKILL.md	
+init-dry-run-dotgithub	codex	would-create	<repo>/.agents/skills/gortex-tools-test-process-1-dirs-run/SKILL.md	
+init-dry-run-dotgithub	codex	would-create	<repo>/.agents/skills/gortex-test-10-dirs/SKILL.md	
+init-dry-run-dotgithub	codex	would-create	<repo>/.agents/skills/gortex-tools-release-2-dirs-preview/SKILL.md	
+init-dry-run-dotgithub	codex	would-create	<repo>/.agents/skills/gortex-2-dirs-refresh/SKILL.md	
+init-dry-run-dotgithub	codex	would-create	<repo>/.agents/skills/gortex-tools-test-process-2-dirs/SKILL.md	
+init-dry-run-dotgithub	codex	would-create	<repo>/.agents/skills/gortex-tools-test-process-1-dirs-basiclimits/SKILL.md	
+init-dry-run-dotgithub	codex	would-create	<repo>/.agents/skills/gortex-tools-test-process-1-dirs-startup/SKILL.md	
+init-dry-run-dotgithub	codex	would-create	<repo>/.agents/skills/gortex-tools-release-2-dirs-publish/SKILL.md	
+init-dry-run-dotgithub	codex	would-create	<repo>/.agents/skills/gortex-test-6-dirs/SKILL.md	
+init-dry-run-dotgithub	codex	would-create	<repo>/.agents/skills/gortex-1-dirs-parsereleaseconfig/SKILL.md	
+init-dry-run-dotgithub	codex	would-create	<repo>/.agents/skills/gortex-tools-release-parsereleaseconfig/SKILL.md	
+init-dry-run-dotgithub	codex	would-create	<repo>/.agents/skills/gortex-tools-release-2-dirs-trim/SKILL.md	
+init-dry-run-dotgithub	codex	would-create	<repo>/.agents/skills/gortex-release-2-dirs/SKILL.md	
+init-dry-run-dotgithub	codex	would-create	<repo>/.agents/skills/gortex-1-dirs-nightlyversion/SKILL.md	
+init-dry-run-dotgithub	codex	would-create	<repo>/.agents/skills/gortex-tools-release-nightlyversion/SKILL.md	
+init-dry-run-dotgithub	codex	would-create	<repo>/.agents/skills/gortex-tools-release-2-dirs-replace/SKILL.md	
+init-dry-run-dotgithub	codex	would-create	<repo>/.agents/skills/gortex-2-dirs-loadreleaseconfig/SKILL.md	
+init-dry-run-dotgithub	codex	would-create	<repo>/.agents/skills/gortex-2-dirs-push/SKILL.md	
+init-dry-run-dotgithub	copilot-cli	would-create	~/.copilot/mcp-config.json	mcpServers
+init-dry-run-dotgithub	copilot-cli	would-merge	<repo>/.github/copilot-instructions.md	communities-block
+init-dry-run-dotgithub	copilot-cli	would-create	<repo>/.github/skills/gortex-tools-test-process-1-dirs-start/SKILL.md	
+init-dry-run-dotgithub	copilot-cli	would-create	<repo>/.github/skills/gortex-test-15-dirs/SKILL.md	
+init-dry-run-dotgithub	copilot-cli	would-create	<repo>/.github/skills/gortex-tools-test-process-1-dirs-run/SKILL.md	
+init-dry-run-dotgithub	copilot-cli	would-create	<repo>/.github/skills/gortex-test-10-dirs/SKILL.md	
+init-dry-run-dotgithub	copilot-cli	would-create	<repo>/.github/skills/gortex-tools-release-2-dirs-preview/SKILL.md	
+init-dry-run-dotgithub	copilot-cli	would-create	<repo>/.github/skills/gortex-2-dirs-refresh/SKILL.md	
+init-dry-run-dotgithub	copilot-cli	would-create	<repo>/.github/skills/gortex-tools-test-process-2-dirs/SKILL.md	
+init-dry-run-dotgithub	copilot-cli	would-create	<repo>/.github/skills/gortex-tools-test-process-1-dirs-basiclimits/SKILL.md	
+init-dry-run-dotgithub	copilot-cli	would-create	<repo>/.github/skills/gortex-tools-test-process-1-dirs-startup/SKILL.md	
+init-dry-run-dotgithub	copilot-cli	would-create	<repo>/.github/skills/gortex-tools-release-2-dirs-publish/SKILL.md	
+init-dry-run-dotgithub	copilot-cli	would-create	<repo>/.github/skills/gortex-test-6-dirs/SKILL.md	
+init-dry-run-dotgithub	copilot-cli	would-create	<repo>/.github/skills/gortex-1-dirs-parsereleaseconfig/SKILL.md	
+init-dry-run-dotgithub	copilot-cli	would-create	<repo>/.github/skills/gortex-tools-release-parsereleaseconfig/SKILL.md	
+init-dry-run-dotgithub	copilot-cli	would-create	<repo>/.github/skills/gortex-tools-release-2-dirs-trim/SKILL.md	
+init-dry-run-dotgithub	copilot-cli	would-create	<repo>/.github/skills/gortex-release-2-dirs/SKILL.md	
+init-dry-run-dotgithub	copilot-cli	would-create	<repo>/.github/skills/gortex-1-dirs-nightlyversion/SKILL.md	
+init-dry-run-dotgithub	copilot-cli	would-create	<repo>/.github/skills/gortex-tools-release-nightlyversion/SKILL.md	
+init-dry-run-dotgithub	copilot-cli	would-create	<repo>/.github/skills/gortex-tools-release-2-dirs-replace/SKILL.md	
+init-dry-run-dotgithub	copilot-cli	would-create	<repo>/.github/skills/gortex-2-dirs-loadreleaseconfig/SKILL.md	
+init-dry-run-dotgithub	copilot-cli	would-create	<repo>/.github/skills/gortex-2-dirs-push/SKILL.md	
+init-dry-run-dotgithub	gemini	would-create	<repo>/.gemini/settings.json	hooks,mcpServers
+init-dry-run-dotgithub	gemini	would-create	<repo>/GEMINI.md	communities-block
+init-dry-run-dotgithub	hermes	would-create	~/.hermes/config.yaml	mcp_servers,platform_toolsets,hooks
+init-dry-run-dotgithub	hermes	would-create	~/.hermes/skills/code-intelligence/gortex/SKILL.md	
+init-dry-run-dotgithub	hermes	would-create	~/.hermes/skills/testing/gortex-add-test/SKILL.md	
+init-dry-run-dotgithub	hermes	would-create	~/.hermes/skills/analysis/gortex-architecture-review/SKILL.md	
+init-dry-run-dotgithub	hermes	would-create	~/.hermes/skills/code-intelligence/gortex-cli/SKILL.md	
+init-dry-run-dotgithub	hermes	would-create	~/.hermes/skills/analysis/gortex-co-change/SKILL.md	
+init-dry-run-dotgithub	hermes	would-create	~/.hermes/skills/navigation/gortex-cross-repo-usage/SKILL.md	
+init-dry-run-dotgithub	hermes	would-create	~/.hermes/skills/navigation/gortex-dataflow-trace/SKILL.md	
+init-dry-run-dotgithub	hermes	would-create	~/.hermes/skills/debugging/gortex-debug/SKILL.md	
+init-dry-run-dotgithub	hermes	would-create	~/.hermes/skills/analysis/gortex-episode-replay/SKILL.md	
+init-dry-run-dotgithub	hermes	would-create	~/.hermes/skills/navigation/gortex-explore/SKILL.md	
+init-dry-run-dotgithub	hermes	would-create	~/.hermes/skills/refactoring/gortex-extract-function/SKILL.md	
+init-dry-run-dotgithub	hermes	would-create	~/.hermes/skills/refactoring/gortex-fix-all/SKILL.md	
+init-dry-run-dotgithub	hermes	would-create	~/.hermes/skills/analysis/gortex-impact/SKILL.md	
+init-dry-run-dotgithub	hermes	would-create	~/.hermes/skills/debugging/gortex-incident-investigation/SKILL.md	
+init-dry-run-dotgithub	hermes	would-create	~/.hermes/skills/navigation/gortex-onboarding/SKILL.md	
+init-dry-run-dotgithub	hermes	would-create	~/.hermes/skills/analysis/gortex-pr-review/SKILL.md	
+init-dry-run-dotgithub	hermes	would-create	~/.hermes/skills/analysis/gortex-pr-review-agent/SKILL.md	
+init-dry-run-dotgithub	hermes	would-create	~/.hermes/skills/analysis/gortex-quality-audit/SKILL.md	
+init-dry-run-dotgithub	hermes	would-create	~/.hermes/skills/refactoring/gortex-refactor/SKILL.md	
+init-dry-run-dotgithub	hermes	would-create	~/.hermes/skills/refactoring/gortex-rename/SKILL.md	
+init-dry-run-dotgithub	hermes	would-create	~/.hermes/skills/refactoring/gortex-safe-edit/SKILL.md	
+init-dry-run-dotgithub	kimi	would-create	<repo>/.kimi-code/mcp.json	mcpServers
+init-dry-run-dotgithub	opencode	would-create	<repo>/opencode.json	$schema,mcp
+init-dry-run-dotgithub	opencode	would-merge	<repo>/AGENTS.md	communities-block
+init-dry-run-dotgithub	opencode	would-create	<repo>/.opencode/skills/gortex-tools-test-process-1-dirs-start/SKILL.md	
+init-dry-run-dotgithub	opencode	would-create	<repo>/.opencode/skills/gortex-test-15-dirs/SKILL.md	
+init-dry-run-dotgithub	opencode	would-create	<repo>/.opencode/skills/gortex-tools-test-process-1-dirs-run/SKILL.md	
+init-dry-run-dotgithub	opencode	would-create	<repo>/.opencode/skills/gortex-test-10-dirs/SKILL.md	
+init-dry-run-dotgithub	opencode	would-create	<repo>/.opencode/skills/gortex-tools-release-2-dirs-preview/SKILL.md	
+init-dry-run-dotgithub	opencode	would-create	<repo>/.opencode/skills/gortex-2-dirs-refresh/SKILL.md	
+init-dry-run-dotgithub	opencode	would-create	<repo>/.opencode/skills/gortex-tools-test-process-2-dirs/SKILL.md	
+init-dry-run-dotgithub	opencode	would-create	<repo>/.opencode/skills/gortex-tools-test-process-1-dirs-basiclimits/SKILL.md	
+init-dry-run-dotgithub	opencode	would-create	<repo>/.opencode/skills/gortex-tools-test-process-1-dirs-startup/SKILL.md	
+init-dry-run-dotgithub	opencode	would-create	<repo>/.opencode/skills/gortex-tools-release-2-dirs-publish/SKILL.md	
+init-dry-run-dotgithub	opencode	would-create	<repo>/.opencode/skills/gortex-test-6-dirs/SKILL.md	
+init-dry-run-dotgithub	opencode	would-create	<repo>/.opencode/skills/gortex-1-dirs-parsereleaseconfig/SKILL.md	
+init-dry-run-dotgithub	opencode	would-create	<repo>/.opencode/skills/gortex-tools-release-parsereleaseconfig/SKILL.md	
+init-dry-run-dotgithub	opencode	would-create	<repo>/.opencode/skills/gortex-tools-release-2-dirs-trim/SKILL.md	
+init-dry-run-dotgithub	opencode	would-create	<repo>/.opencode/skills/gortex-release-2-dirs/SKILL.md	
+init-dry-run-dotgithub	opencode	would-create	<repo>/.opencode/skills/gortex-1-dirs-nightlyversion/SKILL.md	
+init-dry-run-dotgithub	opencode	would-create	<repo>/.opencode/skills/gortex-tools-release-nightlyversion/SKILL.md	
+init-dry-run-dotgithub	opencode	would-create	<repo>/.opencode/skills/gortex-tools-release-2-dirs-replace/SKILL.md	
+init-dry-run-dotgithub	opencode	would-create	<repo>/.opencode/skills/gortex-2-dirs-loadreleaseconfig/SKILL.md	
+init-dry-run-dotgithub	opencode	would-create	<repo>/.opencode/skills/gortex-2-dirs-push/SKILL.md	
+init-dry-run-dotgithub	openclaw	would-create	~/.openclaw/openclaw.json	mcp
+init-dry-run-dotgithub	vscode	would-merge	<repo>/.vscode/mcp.json	servers
+init-dry-run-dotgithub	vscode	would-merge	<repo>/.github/copilot-instructions.md	communities-block
+init-dry-run-dotgithub	zed	would-create	~/.config/zed/settings.json	context_servers
+init-dry-run-dotgithub	zed	would-create	<repo>/.rules	communities-block
+init-dry-run-eventiva	claude-code	skip	<repo>/.mcp.json	
+init-dry-run-eventiva	claude-code	would-create	<repo>/.claude/settings.json	permissions
+init-dry-run-eventiva	claude-code	would-create	<repo>/.claude/settings.local.json	hooks
+init-dry-run-eventiva	claude-code	would-merge	<repo>/AGENTS.md	communities-block
+init-dry-run-eventiva	claude-code	skip	<repo>/CLAUDE.md	
+init-dry-run-eventiva	claude-code	skip	<repo>/CLAUDE.md	agents-import
+init-dry-run-eventiva	claude-code	would-create	<repo>/.claude/skills/generated/gortex-runtime-src-3-dirs-error/SKILL.md	
+init-dry-run-eventiva	claude-code	would-create	<repo>/.claude/skills/generated/gortex-server-tests-18-dirs/SKILL.md	
+init-dry-run-eventiva	claude-code	would-create	<repo>/.claude/skills/generated/gortex-runtime-src-7-dirs-decode/SKILL.md	
+init-dry-run-eventiva	claude-code	would-create	<repo>/.claude/skills/generated/gortex-server-tests-17-dirs/SKILL.md	
+init-dry-run-eventiva	claude-code	would-create	<repo>/.claude/skills/generated/gortex-test-process-start/SKILL.md	
+init-dry-run-eventiva	claude-code	would-create	<repo>/.claude/skills/generated/gortex-telemetry-src-9-dirs/SKILL.md	
+init-dry-run-eventiva	claude-code	would-create	<repo>/.claude/skills/generated/gortex-runtime-src-9-dirs/SKILL.md	
+init-dry-run-eventiva	claude-code	would-create	<repo>/.claude/skills/generated/gortex-runtime-src-1-dirs-get/SKILL.md	
+init-dry-run-eventiva	claude-code	would-create	<repo>/.claude/skills/generated/gortex-documentation-11-dirs/SKILL.md	
+init-dry-run-eventiva	claude-code	would-create	<repo>/.claude/skills/generated/gortex-runtime-src-11-dirs/SKILL.md	
+init-dry-run-eventiva	claude-code	would-create	<repo>/.claude/skills/generated/gortex-server-tests-9-dirs/SKILL.md	
+init-dry-run-eventiva	claude-code	would-create	<repo>/.claude/skills/generated/gortex-storage-src-6-dirs/SKILL.md	
+init-dry-run-eventiva	claude-code	would-create	<repo>/.claude/skills/generated/gortex-client-src-9-dirs/SKILL.md	
+init-dry-run-eventiva	claude-code	would-create	<repo>/.claude/skills/generated/gortex-sql-src-2-dirs-decode/SKILL.md	
+init-dry-run-eventiva	claude-code	would-create	<repo>/.claude/skills/generated/gortex-1-dirs-refresh/SKILL.md	
+init-dry-run-eventiva	claude-code	would-create	<repo>/.claude/skills/generated/gortex-runtime-src-6-dirs-set/SKILL.md	
+init-dry-run-eventiva	claude-code	would-create	<repo>/.claude/skills/generated/gortex-runtime-src-7-dirs-push/SKILL.md	
+init-dry-run-eventiva	claude-code	would-create	<repo>/.claude/skills/generated/gortex-contracts-src-2-dirs-failure/SKILL.md	
+init-dry-run-eventiva	claude-code	would-create	<repo>/.claude/skills/generated/gortex-runtime-src-5-dirs/SKILL.md	
+init-dry-run-eventiva	claude-code	would-create	<repo>/.claude/skills/generated/gortex-platform-5-dirs/SKILL.md	
+init-dry-run-eventiva	cursor	would-merge	<repo>/.cursor/mcp.json	mcpServers
+init-dry-run-eventiva	cursor	would-create	<repo>/.cursor/rules/gortex-workflow.mdc	
+init-dry-run-eventiva	cursor	would-create	<repo>/.cursor/rules/gortex-communities.mdc	
+init-dry-run-eventiva	antigravity	would-create	~/.gemini/antigravity/mcp_config.json	mcpServers
+init-dry-run-eventiva	antigravity	would-create	~/.gemini/config/mcp_config.json	mcpServers
+init-dry-run-eventiva	antigravity	would-create	~/.gemini/settings.json	hooks
+init-dry-run-eventiva	antigravity	would-create	~/.gemini/antigravity/knowledge/gortex-workflow/metadata.json	
+init-dry-run-eventiva	antigravity	would-create	~/.gemini/antigravity/knowledge/gortex-workflow/artifacts/gortex-instructions.md	
+init-dry-run-eventiva	codex	would-create	~/.codex/config.toml	features,hooks,mcp_servers
+init-dry-run-eventiva	codex	would-merge	<repo>/AGENTS.md	communities-block
+init-dry-run-eventiva	codex	would-create	<repo>/.agents/skills/gortex-runtime-src-3-dirs-error/SKILL.md	
+init-dry-run-eventiva	codex	would-create	<repo>/.agents/skills/gortex-server-tests-18-dirs/SKILL.md	
+init-dry-run-eventiva	codex	would-create	<repo>/.agents/skills/gortex-runtime-src-7-dirs-decode/SKILL.md	
+init-dry-run-eventiva	codex	would-create	<repo>/.agents/skills/gortex-server-tests-17-dirs/SKILL.md	
+init-dry-run-eventiva	codex	would-create	<repo>/.agents/skills/gortex-test-process-start/SKILL.md	
+init-dry-run-eventiva	codex	would-create	<repo>/.agents/skills/gortex-telemetry-src-9-dirs/SKILL.md	
+init-dry-run-eventiva	codex	would-create	<repo>/.agents/skills/gortex-runtime-src-9-dirs/SKILL.md	
+init-dry-run-eventiva	codex	would-create	<repo>/.agents/skills/gortex-runtime-src-1-dirs-get/SKILL.md	
+init-dry-run-eventiva	codex	would-create	<repo>/.agents/skills/gortex-documentation-11-dirs/SKILL.md	
+init-dry-run-eventiva	codex	would-create	<repo>/.agents/skills/gortex-runtime-src-11-dirs/SKILL.md	
+init-dry-run-eventiva	codex	would-create	<repo>/.agents/skills/gortex-server-tests-9-dirs/SKILL.md	
+init-dry-run-eventiva	codex	would-create	<repo>/.agents/skills/gortex-storage-src-6-dirs/SKILL.md	
+init-dry-run-eventiva	codex	would-create	<repo>/.agents/skills/gortex-client-src-9-dirs/SKILL.md	
+init-dry-run-eventiva	codex	would-create	<repo>/.agents/skills/gortex-sql-src-2-dirs-decode/SKILL.md	
+init-dry-run-eventiva	codex	would-create	<repo>/.agents/skills/gortex-1-dirs-refresh/SKILL.md	
+init-dry-run-eventiva	codex	would-create	<repo>/.agents/skills/gortex-runtime-src-6-dirs-set/SKILL.md	
+init-dry-run-eventiva	codex	would-create	<repo>/.agents/skills/gortex-runtime-src-7-dirs-push/SKILL.md	
+init-dry-run-eventiva	codex	would-create	<repo>/.agents/skills/gortex-contracts-src-2-dirs-failure/SKILL.md	
+init-dry-run-eventiva	codex	would-create	<repo>/.agents/skills/gortex-runtime-src-5-dirs/SKILL.md	
+init-dry-run-eventiva	codex	would-create	<repo>/.agents/skills/gortex-platform-5-dirs/SKILL.md	
+init-dry-run-eventiva	copilot-cli	would-create	~/.copilot/mcp-config.json	mcpServers
+init-dry-run-eventiva	copilot-cli	would-merge	<repo>/.github/copilot-instructions.md	communities-block
+init-dry-run-eventiva	copilot-cli	would-create	<repo>/.github/skills/gortex-runtime-src-3-dirs-error/SKILL.md	
+init-dry-run-eventiva	copilot-cli	would-create	<repo>/.github/skills/gortex-server-tests-18-dirs/SKILL.md	
+init-dry-run-eventiva	copilot-cli	would-create	<repo>/.github/skills/gortex-runtime-src-7-dirs-decode/SKILL.md	
+init-dry-run-eventiva	copilot-cli	would-create	<repo>/.github/skills/gortex-server-tests-17-dirs/SKILL.md	
+init-dry-run-eventiva	copilot-cli	would-create	<repo>/.github/skills/gortex-test-process-start/SKILL.md	
+init-dry-run-eventiva	copilot-cli	would-create	<repo>/.github/skills/gortex-telemetry-src-9-dirs/SKILL.md	
+init-dry-run-eventiva	copilot-cli	would-create	<repo>/.github/skills/gortex-runtime-src-9-dirs/SKILL.md	
+init-dry-run-eventiva	copilot-cli	would-create	<repo>/.github/skills/gortex-runtime-src-1-dirs-get/SKILL.md	
+init-dry-run-eventiva	copilot-cli	would-create	<repo>/.github/skills/gortex-documentation-11-dirs/SKILL.md	
+init-dry-run-eventiva	copilot-cli	would-create	<repo>/.github/skills/gortex-runtime-src-11-dirs/SKILL.md	
+init-dry-run-eventiva	copilot-cli	would-create	<repo>/.github/skills/gortex-server-tests-9-dirs/SKILL.md	
+init-dry-run-eventiva	copilot-cli	would-create	<repo>/.github/skills/gortex-storage-src-6-dirs/SKILL.md	
+init-dry-run-eventiva	copilot-cli	would-create	<repo>/.github/skills/gortex-client-src-9-dirs/SKILL.md	
+init-dry-run-eventiva	copilot-cli	would-create	<repo>/.github/skills/gortex-sql-src-2-dirs-decode/SKILL.md	
+init-dry-run-eventiva	copilot-cli	would-create	<repo>/.github/skills/gortex-1-dirs-refresh/SKILL.md	
+init-dry-run-eventiva	copilot-cli	would-create	<repo>/.github/skills/gortex-runtime-src-6-dirs-set/SKILL.md	
+init-dry-run-eventiva	copilot-cli	would-create	<repo>/.github/skills/gortex-runtime-src-7-dirs-push/SKILL.md	
+init-dry-run-eventiva	copilot-cli	would-create	<repo>/.github/skills/gortex-contracts-src-2-dirs-failure/SKILL.md	
+init-dry-run-eventiva	copilot-cli	would-create	<repo>/.github/skills/gortex-runtime-src-5-dirs/SKILL.md	
+init-dry-run-eventiva	copilot-cli	would-create	<repo>/.github/skills/gortex-platform-5-dirs/SKILL.md	
+init-dry-run-eventiva	gemini	would-create	<repo>/.gemini/settings.json	hooks,mcpServers
+init-dry-run-eventiva	gemini	would-create	<repo>/GEMINI.md	communities-block
+init-dry-run-eventiva	hermes	would-create	~/.hermes/config.yaml	mcp_servers,platform_toolsets,hooks
+init-dry-run-eventiva	hermes	would-create	~/.hermes/skills/code-intelligence/gortex/SKILL.md	
+init-dry-run-eventiva	hermes	would-create	~/.hermes/skills/testing/gortex-add-test/SKILL.md	
+init-dry-run-eventiva	hermes	would-create	~/.hermes/skills/analysis/gortex-architecture-review/SKILL.md	
+init-dry-run-eventiva	hermes	would-create	~/.hermes/skills/code-intelligence/gortex-cli/SKILL.md	
+init-dry-run-eventiva	hermes	would-create	~/.hermes/skills/analysis/gortex-co-change/SKILL.md	
+init-dry-run-eventiva	hermes	would-create	~/.hermes/skills/navigation/gortex-cross-repo-usage/SKILL.md	
+init-dry-run-eventiva	hermes	would-create	~/.hermes/skills/navigation/gortex-dataflow-trace/SKILL.md	
+init-dry-run-eventiva	hermes	would-create	~/.hermes/skills/debugging/gortex-debug/SKILL.md	
+init-dry-run-eventiva	hermes	would-create	~/.hermes/skills/analysis/gortex-episode-replay/SKILL.md	
+init-dry-run-eventiva	hermes	would-create	~/.hermes/skills/navigation/gortex-explore/SKILL.md	
+init-dry-run-eventiva	hermes	would-create	~/.hermes/skills/refactoring/gortex-extract-function/SKILL.md	
+init-dry-run-eventiva	hermes	would-create	~/.hermes/skills/refactoring/gortex-fix-all/SKILL.md	
+init-dry-run-eventiva	hermes	would-create	~/.hermes/skills/analysis/gortex-impact/SKILL.md	
+init-dry-run-eventiva	hermes	would-create	~/.hermes/skills/debugging/gortex-incident-investigation/SKILL.md	
+init-dry-run-eventiva	hermes	would-create	~/.hermes/skills/navigation/gortex-onboarding/SKILL.md	
+init-dry-run-eventiva	hermes	would-create	~/.hermes/skills/analysis/gortex-pr-review/SKILL.md	
+init-dry-run-eventiva	hermes	would-create	~/.hermes/skills/analysis/gortex-pr-review-agent/SKILL.md	
+init-dry-run-eventiva	hermes	would-create	~/.hermes/skills/analysis/gortex-quality-audit/SKILL.md	
+init-dry-run-eventiva	hermes	would-create	~/.hermes/skills/refactoring/gortex-refactor/SKILL.md	
+init-dry-run-eventiva	hermes	would-create	~/.hermes/skills/refactoring/gortex-rename/SKILL.md	
+init-dry-run-eventiva	hermes	would-create	~/.hermes/skills/refactoring/gortex-safe-edit/SKILL.md	
+init-dry-run-eventiva	kimi	would-create	<repo>/.kimi-code/mcp.json	mcpServers
+init-dry-run-eventiva	opencode	would-create	<repo>/opencode.json	$schema,mcp
+init-dry-run-eventiva	opencode	would-merge	<repo>/AGENTS.md	communities-block
+init-dry-run-eventiva	opencode	would-create	<repo>/.opencode/skills/gortex-runtime-src-3-dirs-error/SKILL.md	
+init-dry-run-eventiva	opencode	would-create	<repo>/.opencode/skills/gortex-server-tests-18-dirs/SKILL.md	
+init-dry-run-eventiva	opencode	would-create	<repo>/.opencode/skills/gortex-runtime-src-7-dirs-decode/SKILL.md	
+init-dry-run-eventiva	opencode	would-create	<repo>/.opencode/skills/gortex-server-tests-17-dirs/SKILL.md	
+init-dry-run-eventiva	opencode	would-create	<repo>/.opencode/skills/gortex-test-process-start/SKILL.md	
+init-dry-run-eventiva	opencode	would-create	<repo>/.opencode/skills/gortex-telemetry-src-9-dirs/SKILL.md	
+init-dry-run-eventiva	opencode	would-create	<repo>/.opencode/skills/gortex-runtime-src-9-dirs/SKILL.md	
+init-dry-run-eventiva	opencode	would-create	<repo>/.opencode/skills/gortex-runtime-src-1-dirs-get/SKILL.md	
+init-dry-run-eventiva	opencode	would-create	<repo>/.opencode/skills/gortex-documentation-11-dirs/SKILL.md	
+init-dry-run-eventiva	opencode	would-create	<repo>/.opencode/skills/gortex-runtime-src-11-dirs/SKILL.md	
+init-dry-run-eventiva	opencode	would-create	<repo>/.opencode/skills/gortex-server-tests-9-dirs/SKILL.md	
+init-dry-run-eventiva	opencode	would-create	<repo>/.opencode/skills/gortex-storage-src-6-dirs/SKILL.md	
+init-dry-run-eventiva	opencode	would-create	<repo>/.opencode/skills/gortex-client-src-9-dirs/SKILL.md	
+init-dry-run-eventiva	opencode	would-create	<repo>/.opencode/skills/gortex-sql-src-2-dirs-decode/SKILL.md	
+init-dry-run-eventiva	opencode	would-create	<repo>/.opencode/skills/gortex-1-dirs-refresh/SKILL.md	
+init-dry-run-eventiva	opencode	would-create	<repo>/.opencode/skills/gortex-runtime-src-6-dirs-set/SKILL.md	
+init-dry-run-eventiva	opencode	would-create	<repo>/.opencode/skills/gortex-runtime-src-7-dirs-push/SKILL.md	
+init-dry-run-eventiva	opencode	would-create	<repo>/.opencode/skills/gortex-contracts-src-2-dirs-failure/SKILL.md	
+init-dry-run-eventiva	opencode	would-create	<repo>/.opencode/skills/gortex-runtime-src-5-dirs/SKILL.md	
+init-dry-run-eventiva	opencode	would-create	<repo>/.opencode/skills/gortex-platform-5-dirs/SKILL.md	
+init-dry-run-eventiva	openclaw	would-create	~/.openclaw/openclaw.json	mcp
+init-dry-run-eventiva	vscode	would-merge	<repo>/.vscode/mcp.json	servers
+init-dry-run-eventiva	vscode	would-merge	<repo>/.github/copilot-instructions.md	communities-block
+init-dry-run-eventiva	zed	would-create	~/.config/zed/settings.json	context_servers
+init-dry-run-eventiva	zed	would-create	<repo>/.rules	communities-block
+install-dry-run	claude-code	would-create	~/.claude.json	mcpServers
+install-dry-run	claude-code	would-create	~/.claude/settings.json	permissions
+install-dry-run	claude-code	would-create	~/.claude/settings.json	hooks
+install-dry-run	claude-code	would-merge	$XDG_DATA_HOME/gortex/instructions	instruction-profiles
+install-dry-run	claude-code	would-create	~/.claude/CLAUDE.md	gortex-rules-block
+install-dry-run	claude-code	would-create	~/.claude/skills/gortex-add-test/SKILL.md	
+install-dry-run	claude-code	would-create	~/.claude/skills/gortex-architecture-review/SKILL.md	
+install-dry-run	claude-code	would-create	~/.claude/skills/gortex-cli/SKILL.md	
+install-dry-run	claude-code	would-create	~/.claude/skills/gortex-co-change/SKILL.md	
+install-dry-run	claude-code	would-create	~/.claude/skills/gortex-cross-repo-usage/SKILL.md	
+install-dry-run	claude-code	would-create	~/.claude/skills/gortex-dataflow-trace/SKILL.md	
+install-dry-run	claude-code	would-create	~/.claude/skills/gortex-debug/SKILL.md	
+install-dry-run	claude-code	would-create	~/.claude/skills/gortex-episode-replay/SKILL.md	
+install-dry-run	claude-code	would-create	~/.claude/skills/gortex-explore/SKILL.md	
+install-dry-run	claude-code	would-create	~/.claude/skills/gortex-extract-function/SKILL.md	
+install-dry-run	claude-code	would-create	~/.claude/skills/gortex-fix-all/SKILL.md	
+install-dry-run	claude-code	would-create	~/.claude/skills/gortex-guide/SKILL.md	
+install-dry-run	claude-code	would-create	~/.claude/skills/gortex-impact/SKILL.md	
+install-dry-run	claude-code	would-create	~/.claude/skills/gortex-incident-investigation/SKILL.md	
+install-dry-run	claude-code	would-create	~/.claude/skills/gortex-onboarding/SKILL.md	
+install-dry-run	claude-code	would-create	~/.claude/skills/gortex-pr-review/SKILL.md	
+install-dry-run	claude-code	would-create	~/.claude/skills/gortex-pr-review-agent/SKILL.md	
+install-dry-run	claude-code	would-create	~/.claude/skills/gortex-quality-audit/SKILL.md	
+install-dry-run	claude-code	would-create	~/.claude/skills/gortex-refactor/SKILL.md	
+install-dry-run	claude-code	would-create	~/.claude/skills/gortex-rename/SKILL.md	
+install-dry-run	claude-code	would-create	~/.claude/skills/gortex-safe-edit/SKILL.md	
+install-dry-run	claude-code	would-create	~/.claude/commands/gortex-fix-all.md	
+install-dry-run	claude-code	would-create	~/.claude/commands/gortex-rename.md	
+install-dry-run	claude-code	would-create	~/.claude/commands/gortex-cross-repo-usage.md	
+install-dry-run	claude-code	would-create	~/.claude/commands/gortex-add-test.md	
+install-dry-run	claude-code	would-create	~/.claude/commands/gortex-incident-investigation.md	
+install-dry-run	claude-code	would-create	~/.claude/commands/gortex-refactor.md	
+install-dry-run	claude-code	would-create	~/.claude/commands/gortex-dataflow-trace.md	
+install-dry-run	claude-code	would-create	~/.claude/commands/gortex-co-change.md	
+install-dry-run	claude-code	would-create	~/.claude/commands/gortex-onboarding.md	
+install-dry-run	claude-code	would-create	~/.claude/commands/gortex-architecture-review.md	
+install-dry-run	claude-code	would-create	~/.claude/commands/gortex-pr-review.md	
+install-dry-run	claude-code	would-create	~/.claude/commands/gortex-pr-review-agent.md	
+install-dry-run	claude-code	would-create	~/.claude/commands/gortex-extract-function.md	
+install-dry-run	claude-code	would-create	~/.claude/commands/gortex-guide.md	
+install-dry-run	claude-code	would-create	~/.claude/commands/gortex-debug.md	
+install-dry-run	claude-code	would-create	~/.claude/commands/gortex-episode-replay.md	
+install-dry-run	claude-code	would-create	~/.claude/commands/gortex-quality-audit.md	
+install-dry-run	claude-code	would-create	~/.claude/commands/gortex-explore.md	
+install-dry-run	claude-code	would-create	~/.claude/commands/gortex-impact.md	
+install-dry-run	claude-code	would-create	~/.claude/commands/gortex-safe-edit.md	
+install-dry-run	claude-code	would-create	~/.claude/agents/gortex-search.md	
+install-dry-run	claude-code	would-create	~/.claude/agents/gortex-impact.md	
+install-dry-run	cursor	would-create	~/.cursor/mcp.json	mcpServers
+install-dry-run	antigravity	would-create	~/.gemini/antigravity/mcp_config.json	mcpServers
+install-dry-run	antigravity	would-create	~/.gemini/config/mcp_config.json	mcpServers
+install-dry-run	antigravity	would-create	~/.gemini/settings.json	hooks
+install-dry-run	antigravity	would-create	~/.gemini/antigravity/knowledge/gortex-workflow/metadata.json	
+install-dry-run	antigravity	would-create	~/.gemini/antigravity/knowledge/gortex-workflow/artifacts/gortex-instructions.md	
+install-dry-run	codex	would-create	~/.codex/config.toml	features,hooks,mcp_servers
+install-dry-run	codex	would-create	~/.codex/AGENTS.md	gortex-rules-block
+install-dry-run	codex	would-create	~/.agents/skills/gortex-add-test/SKILL.md	
+install-dry-run	codex	would-create	~/.agents/skills/gortex-architecture-review/SKILL.md	
+install-dry-run	codex	would-create	~/.agents/skills/gortex-cli/SKILL.md	
+install-dry-run	codex	would-create	~/.agents/skills/gortex-co-change/SKILL.md	
+install-dry-run	codex	would-create	~/.agents/skills/gortex-cross-repo-usage/SKILL.md	
+install-dry-run	codex	would-create	~/.agents/skills/gortex-dataflow-trace/SKILL.md	
+install-dry-run	codex	would-create	~/.agents/skills/gortex-debug/SKILL.md	
+install-dry-run	codex	would-create	~/.agents/skills/gortex-episode-replay/SKILL.md	
+install-dry-run	codex	would-create	~/.agents/skills/gortex-explore/SKILL.md	
+install-dry-run	codex	would-create	~/.agents/skills/gortex-extract-function/SKILL.md	
+install-dry-run	codex	would-create	~/.agents/skills/gortex-fix-all/SKILL.md	
+install-dry-run	codex	would-create	~/.agents/skills/gortex-guide/SKILL.md	
+install-dry-run	codex	would-create	~/.agents/skills/gortex-impact/SKILL.md	
+install-dry-run	codex	would-create	~/.agents/skills/gortex-incident-investigation/SKILL.md	
+install-dry-run	codex	would-create	~/.agents/skills/gortex-onboarding/SKILL.md	
+install-dry-run	codex	would-create	~/.agents/skills/gortex-pr-review/SKILL.md	
+install-dry-run	codex	would-create	~/.agents/skills/gortex-pr-review-agent/SKILL.md	
+install-dry-run	codex	would-create	~/.agents/skills/gortex-quality-audit/SKILL.md	
+install-dry-run	codex	would-create	~/.agents/skills/gortex-refactor/SKILL.md	
+install-dry-run	codex	would-create	~/.agents/skills/gortex-rename/SKILL.md	
+install-dry-run	codex	would-create	~/.agents/skills/gortex-safe-edit/SKILL.md	
+install-dry-run	codex	would-create	~/.codex/agents/gortex-impact.toml	
+install-dry-run	codex	would-create	~/.codex/agents/gortex-search.toml	
+install-dry-run	copilot-cli	would-create	~/.copilot/mcp-config.json	mcpServers
+install-dry-run	copilot-cli	would-create	~/.copilot/copilot-instructions.md	gortex-rules-block
+install-dry-run	copilot-cli	would-create	~/.copilot/skills/gortex-add-test/SKILL.md	
+install-dry-run	copilot-cli	would-create	~/.copilot/skills/gortex-architecture-review/SKILL.md	
+install-dry-run	copilot-cli	would-create	~/.copilot/skills/gortex-cli/SKILL.md	
+install-dry-run	copilot-cli	would-create	~/.copilot/skills/gortex-co-change/SKILL.md	
+install-dry-run	copilot-cli	would-create	~/.copilot/skills/gortex-cross-repo-usage/SKILL.md	
+install-dry-run	copilot-cli	would-create	~/.copilot/skills/gortex-dataflow-trace/SKILL.md	
+install-dry-run	copilot-cli	would-create	~/.copilot/skills/gortex-debug/SKILL.md	
+install-dry-run	copilot-cli	would-create	~/.copilot/skills/gortex-episode-replay/SKILL.md	
+install-dry-run	copilot-cli	would-create	~/.copilot/skills/gortex-explore/SKILL.md	
+install-dry-run	copilot-cli	would-create	~/.copilot/skills/gortex-extract-function/SKILL.md	
+install-dry-run	copilot-cli	would-create	~/.copilot/skills/gortex-fix-all/SKILL.md	
+install-dry-run	copilot-cli	would-create	~/.copilot/skills/gortex-guide/SKILL.md	
+install-dry-run	copilot-cli	would-create	~/.copilot/skills/gortex-impact/SKILL.md	
+install-dry-run	copilot-cli	would-create	~/.copilot/skills/gortex-incident-investigation/SKILL.md	
+install-dry-run	copilot-cli	would-create	~/.copilot/skills/gortex-onboarding/SKILL.md	
+install-dry-run	copilot-cli	would-create	~/.copilot/skills/gortex-pr-review/SKILL.md	
+install-dry-run	copilot-cli	would-create	~/.copilot/skills/gortex-pr-review-agent/SKILL.md	
+install-dry-run	copilot-cli	would-create	~/.copilot/skills/gortex-quality-audit/SKILL.md	
+install-dry-run	copilot-cli	would-create	~/.copilot/skills/gortex-refactor/SKILL.md	
+install-dry-run	copilot-cli	would-create	~/.copilot/skills/gortex-rename/SKILL.md	
+install-dry-run	copilot-cli	would-create	~/.copilot/skills/gortex-safe-edit/SKILL.md	
+install-dry-run	copilot-cli	would-create	~/.copilot/agents/gortex-impact.agent.md	
+install-dry-run	copilot-cli	would-create	~/.copilot/agents/gortex-search.agent.md	
+install-dry-run	copilot-cli	would-create	~/.copilot/hooks/gortex.json	hooks
+install-dry-run	gemini	would-create	~/.gemini/settings.json	hooks,mcpServers
+install-dry-run	hermes	would-create	~/.hermes/config.yaml	mcp_servers,platform_toolsets,hooks
+install-dry-run	hermes	would-create	~/.hermes/skills/code-intelligence/gortex/SKILL.md	
+install-dry-run	hermes	would-create	~/.hermes/skills/testing/gortex-add-test/SKILL.md	
+install-dry-run	hermes	would-create	~/.hermes/skills/analysis/gortex-architecture-review/SKILL.md	
+install-dry-run	hermes	would-create	~/.hermes/skills/code-intelligence/gortex-cli/SKILL.md	
+install-dry-run	hermes	would-create	~/.hermes/skills/analysis/gortex-co-change/SKILL.md	
+install-dry-run	hermes	would-create	~/.hermes/skills/navigation/gortex-cross-repo-usage/SKILL.md	
+install-dry-run	hermes	would-create	~/.hermes/skills/navigation/gortex-dataflow-trace/SKILL.md	
+install-dry-run	hermes	would-create	~/.hermes/skills/debugging/gortex-debug/SKILL.md	
+install-dry-run	hermes	would-create	~/.hermes/skills/analysis/gortex-episode-replay/SKILL.md	
+install-dry-run	hermes	would-create	~/.hermes/skills/navigation/gortex-explore/SKILL.md	
+install-dry-run	hermes	would-create	~/.hermes/skills/refactoring/gortex-extract-function/SKILL.md	
+install-dry-run	hermes	would-create	~/.hermes/skills/refactoring/gortex-fix-all/SKILL.md	
+install-dry-run	hermes	would-create	~/.hermes/skills/analysis/gortex-impact/SKILL.md	
+install-dry-run	hermes	would-create	~/.hermes/skills/debugging/gortex-incident-investigation/SKILL.md	
+install-dry-run	hermes	would-create	~/.hermes/skills/navigation/gortex-onboarding/SKILL.md	
+install-dry-run	hermes	would-create	~/.hermes/skills/analysis/gortex-pr-review/SKILL.md	
+install-dry-run	hermes	would-create	~/.hermes/skills/analysis/gortex-pr-review-agent/SKILL.md	
+install-dry-run	hermes	would-create	~/.hermes/skills/analysis/gortex-quality-audit/SKILL.md	
+install-dry-run	hermes	would-create	~/.hermes/skills/refactoring/gortex-refactor/SKILL.md	
+install-dry-run	hermes	would-create	~/.hermes/skills/refactoring/gortex-rename/SKILL.md	
+install-dry-run	hermes	would-create	~/.hermes/skills/refactoring/gortex-safe-edit/SKILL.md	
+install-dry-run	kimi	would-create	~/.kimi-code/mcp.json	mcpServers
+install-dry-run	kimi	would-create	~/.kimi-code/config.toml	hooks
+install-dry-run	opencode	would-create	~/.config/opencode/opencode.json	$schema,mcp
+install-dry-run	opencode	would-create	~/.config/opencode/plugin/gortex.js	
+install-dry-run	opencode	would-create	~/.config/opencode/skills/gortex-add-test/SKILL.md	
+install-dry-run	opencode	would-create	~/.config/opencode/skills/gortex-architecture-review/SKILL.md	
+install-dry-run	opencode	would-create	~/.config/opencode/skills/gortex-cli/SKILL.md	
+install-dry-run	opencode	would-create	~/.config/opencode/skills/gortex-co-change/SKILL.md	
+install-dry-run	opencode	would-create	~/.config/opencode/skills/gortex-cross-repo-usage/SKILL.md	
+install-dry-run	opencode	would-create	~/.config/opencode/skills/gortex-dataflow-trace/SKILL.md	
+install-dry-run	opencode	would-create	~/.config/opencode/skills/gortex-debug/SKILL.md	
+install-dry-run	opencode	would-create	~/.config/opencode/skills/gortex-episode-replay/SKILL.md	
+install-dry-run	opencode	would-create	~/.config/opencode/skills/gortex-explore/SKILL.md	
+install-dry-run	opencode	would-create	~/.config/opencode/skills/gortex-extract-function/SKILL.md	
+install-dry-run	opencode	would-create	~/.config/opencode/skills/gortex-fix-all/SKILL.md	
+install-dry-run	opencode	would-create	~/.config/opencode/skills/gortex-guide/SKILL.md	
+install-dry-run	opencode	would-create	~/.config/opencode/skills/gortex-impact/SKILL.md	
+install-dry-run	opencode	would-create	~/.config/opencode/skills/gortex-incident-investigation/SKILL.md	
+install-dry-run	opencode	would-create	~/.config/opencode/skills/gortex-onboarding/SKILL.md	
+install-dry-run	opencode	would-create	~/.config/opencode/skills/gortex-pr-review/SKILL.md	
+install-dry-run	opencode	would-create	~/.config/opencode/skills/gortex-pr-review-agent/SKILL.md	
+install-dry-run	opencode	would-create	~/.config/opencode/skills/gortex-quality-audit/SKILL.md	
+install-dry-run	opencode	would-create	~/.config/opencode/skills/gortex-refactor/SKILL.md	
+install-dry-run	opencode	would-create	~/.config/opencode/skills/gortex-rename/SKILL.md	
+install-dry-run	opencode	would-create	~/.config/opencode/skills/gortex-safe-edit/SKILL.md	
+install-dry-run	opencode	would-create	~/.config/opencode/commands/gortex-add-test.md	
+install-dry-run	opencode	would-create	~/.config/opencode/commands/gortex-architecture-review.md	
+install-dry-run	opencode	would-create	~/.config/opencode/commands/gortex-co-change.md	
+install-dry-run	opencode	would-create	~/.config/opencode/commands/gortex-cross-repo-usage.md	
+install-dry-run	opencode	would-create	~/.config/opencode/commands/gortex-dataflow-trace.md	
+install-dry-run	opencode	would-create	~/.config/opencode/commands/gortex-debug.md	
+install-dry-run	opencode	would-create	~/.config/opencode/commands/gortex-episode-replay.md	
+install-dry-run	opencode	would-create	~/.config/opencode/commands/gortex-explore.md	
+install-dry-run	opencode	would-create	~/.config/opencode/commands/gortex-extract-function.md	
+install-dry-run	opencode	would-create	~/.config/opencode/commands/gortex-fix-all.md	
+install-dry-run	opencode	would-create	~/.config/opencode/commands/gortex-guide.md	
+install-dry-run	opencode	would-create	~/.config/opencode/commands/gortex-impact.md	
+install-dry-run	opencode	would-create	~/.config/opencode/commands/gortex-incident-investigation.md	
+install-dry-run	opencode	would-create	~/.config/opencode/commands/gortex-onboarding.md	
+install-dry-run	opencode	would-create	~/.config/opencode/commands/gortex-pr-review.md	
+install-dry-run	opencode	would-create	~/.config/opencode/commands/gortex-pr-review-agent.md	
+install-dry-run	opencode	would-create	~/.config/opencode/commands/gortex-quality-audit.md	
+install-dry-run	opencode	would-create	~/.config/opencode/commands/gortex-refactor.md	
+install-dry-run	opencode	would-create	~/.config/opencode/commands/gortex-rename.md	
+install-dry-run	opencode	would-create	~/.config/opencode/commands/gortex-safe-edit.md	
+install-dry-run	openclaw	would-create	~/.openclaw/openclaw.json	mcp
+install-dry-run	zed	would-create	~/.config/zed/settings.json	context_servers

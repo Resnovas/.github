@@ -1,0 +1,9 @@
+measure	graphify_snapshot_eventiva	gortex_default_eventiva	gortex_artifacts_eventiva
+document nodes	17064 of 23041 (74.1%)	11782 doc sections + 16254 heading/code-block nodes	431 artifact nodes (docs/**, ai-docs/**)
+doc -> code edges	941 references (263 doc nodes -> 326 code nodes)	1 resolved import (3025 links left as external:: stubs)	65903 references (151 artifacts at the 200-edge cap)
+doc -> doc edges	4251 references	0 (links to .md stay external::)	0
+rationale -> code	10 rationale_for	0	0
+docs linked to ClusterActions	3 (http-actions.md, cluster.md, core-qualification/caller.md)	0	7 (superset of graphify's 3)
+docs linked to CallerIdentity (grep: 7)	6 at affected depth 1	0	0 (Schema consts are not in the name index)
+most-referenced targets	n/a	n/a	"live" 354, "owner" 342, "issue" 336, "until" 325 (English words matching function names)
+config location	repo .graphifyignore	n/a	daemon working directory .gortex.yaml only (see upstream #1685)

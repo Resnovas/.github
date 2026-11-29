@@ -1,0 +1,213 @@
+# DRAFT ONLY (HOUSERULES-4). Not enabled: it lives under docs/spikes/gortex/ with a .draft suffix,
+# so no runner, house sync or render picks it up. The spike recommends NOT
+# enabling it; see docs/spikes/gortex.md, "Committable setup".
+#
+# Why it publishes so little: Gortex has no committable, loadable graph. Its
+# SQLite store is bound to the absolute checkout path (a relocated copy takes
+# the full_retrack route, with or without GORTEX_MERKLE) and is ~400 MB, and
+# `gortex export` is one-way (Cypher/GraphML cannot be loaded back). The only
+# portable outputs are derived pages for humans: the architecture diagram
+# (not byte-stable between runs, so expect churn) and the contracts page.
+#
+# It keeps the house publication model of graphify-snapshot.yml: reusable
+# workflow, daily/manual on main only, exact pinned release verified by
+# sha256 and cosign, no model or telemetry, signed PR through the existing
+# App, never a PR gate, never a direct push or merge.
+#
+# Before enabling (follow-up items, not done here): extend the commit-msg
+# graph guard in tools/dev/commit-check.mjs to gortex-snapshot/, add
+# gortex-snapshot/ to the house .graphifyignore and licence/skip lists, move
+# the file into templates/.github/workflows/ and render, and add a caller
+# like house-graphify.yml.
+name: Gortex navigation snapshot (draft)
+
+on:
+  workflow_call:
+    inputs:
+      publication-message:
+        type: string
+        required: true
+      app-id:
+        type: string
+        required: true
+    secrets:
+      private-key:
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: gortex-snapshot-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && (github.repository == 'Resnovas/Eventiva' || github.repository == 'Resnovas/.github')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      # Exact release and digests verified on 2026-11-29. Bump deliberately,
+      # with new digests; never resolve "latest". Pre-1.0: minor releases
+      # carry breaking changes, so read the upgrade notes on every bump.
+      GORTEX_VERSION: v0.64.11
+      GORTEX_SHA256: dc137254d81fa1dca6a3db4239f2d3c045dbbca66b0b07870b4e512d256a2bc7
+      COSIGN_VERSION: v3.1.4
+      COSIGN_SHA256: 424e2c97d0b45fd7a6b608a87f090f35633f4c23ece5f092d48bba11aaf4bbfa
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Start from trusted main history, then select the captured event SHA.
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install the pinned, verified Gortex release
+        run: |
+          set -eu
+          dl="$RUNNER_TEMP/gortex-download"
+          bin="$RUNNER_TEMP/gortex-bin"
+          mkdir -p "$dl" "$bin"
+          cd "$dl"
+          base="https://github.com/zzet/gortex/releases/download/$GORTEX_VERSION"
+          for f in gortex_linux_amd64.tar.gz gortex_linux_amd64.tar.gz.pem gortex_linux_amd64.tar.gz.sig; do
+            curl -fsSLO "$base/$f"
+          done
+          curl -fsSLo cosign "https://github.com/sigstore/cosign/releases/download/$COSIGN_VERSION/cosign-linux-amd64"
+          echo "$COSIGN_SHA256  cosign" | sha256sum -c -
+          echo "$GORTEX_SHA256  gortex_linux_amd64.tar.gz" | sha256sum -c -
+          chmod +x cosign
+          ./cosign verify-blob \
+            --certificate gortex_linux_amd64.tar.gz.pem \
+            --signature gortex_linux_amd64.tar.gz.sig \
+            --certificate-identity "https://github.com/zzet/gortex/.github/workflows/release.yml@refs/tags/$GORTEX_VERSION" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            gortex_linux_amd64.tar.gz
+          tar -xzf gortex_linux_amd64.tar.gz gortex
+          install -m 0755 gortex "$bin/gortex"
+          echo "$bin" >> "$GITHUB_PATH"
+      - name: Generate navigation with provenance
+        id: generate
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+          PUBLICATION_MESSAGE: ${{ inputs.publication-message }}
+        run: |
+          set -eu
+          git merge-base --is-ancestor "$SOURCE_SHA" origin/main
+          git checkout -B main "$SOURCE_SHA"
+          # Isolated, telemetry-off, model-free daemon. Only gortex-snapshot/
+          # may change in the checkout; the store, socket and config stay in
+          # the runner's temp directory.
+          state="$RUNNER_TEMP/gortex-state"
+          export HOME="$state/home" XDG_CONFIG_HOME="$state/config" XDG_DATA_HOME="$state/data"
+          export XDG_CACHE_HOME="$state/cache" XDG_RUNTIME_DIR="$state/run"
+          export GORTEX_TELEMETRY=off DO_NOT_TRACK=1 GORTEX_TOOLS=readonly GORTEX_TOOLS_MODE=hide
+          mkdir -p "$HOME" "$XDG_CONFIG_HOME/gortex" "$XDG_DATA_HOME" "$XDG_CACHE_HOME" "$XDG_RUNTIME_DIR"
+          chmod 700 "$XDG_RUNTIME_DIR"
+          name="${GITHUB_REPOSITORY#*/}"
+          name="${name#.}"
+          # Mirror the house .graphifyignore exclusions: Gortex does not read
+          # that file, so anything not listed here would be published.
+          {
+            echo 'mcp:'
+            echo '  allow_embedded: false'
+            echo 'exclude:'
+            for p in externals/ graphify-out/ graphify-snapshot/ gortex-snapshot/ docs/reference/ tmp/ coverage/ dist/ \
+              CHANGELOG.md '*.csv' '*.xlsx' '*.pem' '*.key' .env '.env.*' secrets/ private/ pnpm-lock.yaml package-lock.json; do
+              echo "  - \"$p\""
+            done
+            echo 'repos:'
+            echo "  - path: $GITHUB_WORKSPACE"
+            echo "    name: $name"
+          } > "$XDG_CONFIG_HOME/gortex/config.yaml"
+          gortex daemon start --detach
+          gortex track "$GITHUB_WORKSPACE" --name "$name" --wait --wait-timeout 15m
+          mkdir -p gortex-snapshot
+          gortex export --format mermaid --scope architecture --repo "$name" > gortex-snapshot/architecture.mmd
+          # The wiki writes into the checkout; keep only its contracts page.
+          gortex wiki . --no-docs --no-processes
+          cp "wiki/$name/contracts/api-surface.md" gortex-snapshot/contracts.md
+          rm -rf wiki
+          gortex daemon stop
+          jq -n \
+            --arg source_sha "$SOURCE_SHA" \
+            --arg generator_version "$GORTEX_VERSION" \
+            --arg release_sha256 "$GORTEX_SHA256" \
+            --arg generated_at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            '{source_sha: $source_sha, generator: "gortex", generator_version: $generator_version, release_sha256: $release_sha256, generated_at: $generated_at, mode: "ast-only, no LSP, no model"}' \
+            > gortex-snapshot/provenance.json
+          test -z "$(git status --porcelain -- . ':(exclude)gortex-snapshot')"
+          git add -- gortex-snapshot/architecture.mmd gortex-snapshot/contracts.md gortex-snapshot/provenance.json
+          if git diff --cached --quiet -- gortex-snapshot/architecture.mmd gortex-snapshot/contracts.md; then
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
+          else
+            node tools/dev/commit-check.mjs --message "$PUBLICATION_MESSAGE"
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Publish revision-labelled snapshot
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gortex-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: gortex-snapshot/
+          if-no-files-found: error
+          retention-days: 7
+      # The app token triggers the normal PR checks; the workflow token would
+      # suppress those events. Never bypass protection or push directly to main.
+      - name: Mint publication token
+        id: app
+        if: steps.generate.outputs.changed == 'true'
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ inputs.app-id }}
+          private-key: ${{ secrets.private-key }}
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Resolve publication identity
+        id: identity
+        if: steps.generate.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          SLUG: ${{ steps.app.outputs.app-slug }}
+        run: |
+          id=$(gh api "/users/${SLUG}%5Bbot%5D" --jq .id)
+          echo "committer=${SLUG}[bot] <${id}+${SLUG}[bot]@users.noreply.github.com>" >> "$GITHUB_OUTPUT"
+      - name: Propose signed navigation update
+        if: steps.generate.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        with:
+          token: ${{ steps.app.outputs.token }}
+          base: main
+          branch: house/gortex-navigation
+          sign-commits: true
+          committer: ${{ steps.identity.outputs.committer }}
+          author: ${{ steps.identity.outputs.committer }}
+          add-paths: |
+            gortex-snapshot/architecture.mmd
+            gortex-snapshot/contracts.md
+            gortex-snapshot/provenance.json
+          commit-message: ${{ inputs.publication-message }}
+          title: 'chore(gortex): update derived navigation pages'
+          body: |
+            ## What changed and why
+
+            Updates only the derived Gortex pages from main revision ${{ github.sha }}.
+            The Gortex store is not published: it is path-bound and cannot seed another checkout.
+            Generation ran in the scheduled/manual main workflow, never in a PR workflow.
+
+            ## Evidence
+
+            Source revision and generator version are in gortex-snapshot/provenance.json.
+            Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+            Normal required checks and review still apply; this workflow never merges the PR.
+
+            ## AI disclosure
+
+            AI level: unassisted
+            AI tools: none
+      - name: Record publication result
+        if: always()
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+          RESULT: ${{ job.status }}
+        run: |
+          printf 'Gortex derived navigation for %s: **%s**.\n\nThis is not PR acceptance or a freshness merge gate.\n' "$SOURCE_SHA" "$RESULT" >> "$GITHUB_STEP_SUMMARY"

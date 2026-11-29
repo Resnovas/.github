@@ -1,0 +1,9 @@
+run	repos	files	nodes	edges	time_to_queryable	time_to_settled	peak_rss	store
+gortex v0.64.11 cold, AST only	eventiva+github	2310	49985	129923	17s	30s	1.8 GB (VmHWM 1807212 kB)	326 MB
+gortex full retrack, AST only	eventiva+github	2310	49985	129923	40s	40s	n/a	326 MB
+gortex full retrack, tsgo, default 15 s LSP budget	eventiva+github	2310	not recorded	eventiva edges 118495	65s	65s	n/a	not recorded
+gortex full retrack, tsgo, GORTEX_LSP_RESOLVE_PASS_BUDGET=off	eventiva+github	2310	not recorded	eventiva edges 118428	8m36s	8m36s	1.8 GB (VmHWM 1843012 kB)	406 MB
+gortex store copied to a relocated checkout (mtime mode)	eventiva+github	2310	same	same	60s (route full_retrack)	63s	n/a	405 MB copied
+gortex store copied to a relocated checkout (GORTEX_MERKLE=1)	eventiva+github	2310	same	same	57s (route full_retrack)	59s	n/a	405 MB copied
+graphify 0.9.122 committed snapshot, eventiva	eventiva	n/a	23041	34243	n/a (daily CI)	n/a	n/a	19.8 MB JSON
+graphify 0.9.122 committed snapshot, github	github	n/a	9036	9311	n/a (daily CI)	n/a	n/a	6.5 MB JSON

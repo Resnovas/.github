@@ -1,0 +1,84 @@
+#!/bin/sh
+# Run the five identical spike tasks with Graphify (committed snapshot graph)
+# and Gortex (isolated daemon), saving every returned context for counting.
+set -u
+. "$(dirname "$0")/env.sh.example"
+OUT=$R/evidence/tasks
+mkdir -p "$OUT"
+GB=${GRAPHIFY_BIN:?set GRAPHIFY_BIN to the house Graphify binary}
+GF=$R/graphify
+EV=$R/repos/eventiva
+GH=$R/repos/dotgithub
+
+# gfy <name> <args...>: Graphify CLI with the house wrapper's isolation
+# (no model keys, query log off), run from a throwaway HOME.
+gfy() {
+  name=$1; shift
+  ( cd "$R/ghome" && env -u OPENAI_API_KEY -u ANTHROPIC_API_KEY HOME="$R/ghome" \
+      GRAPHIFY_QUERY_LOG_DISABLE=1 PYTHONHASHSEED=0 "$GB" "$@" ) > "$OUT/$name.txt" 2>&1
+  echo "$name exit=$?"
+}
+# gtx <name> <repo-dir> <args...>: Gortex CLI from inside a tracked repo.
+gtx() {
+  name=$1; dir=$2; shift 2
+  ( cd "$dir" && gortex "$@" ) > "$OUT/$name.txt" 2>&1
+  echo "$name exit=$?"
+}
+facade() { # facade <name> <dir> <domain> <json>
+  gtx "$1" "$2" call "$3" --json "$4" --format gcx
+}
+
+E_CA='eventiva/apps/server/src/cluster-actions.ts::ClusterActions'
+E_CI='eventiva/packages/contracts/src/caller.ts::CallerIdentity'
+H_RA='github/scripts/lib/render.mjs::renderAll'
+H_LV='github/scripts/lib/values.mjs::loadValues'
+
+# (a) definition + callers
+gfy a-eventiva-graphify-explain explain "ClusterActions" --graph "$GF/eventiva.graph.json"
+gfy a-eventiva-graphify-query query "where is ClusterActions defined and who calls it" --graph "$GF/eventiva.graph.json"
+facade a-eventiva-gortex-symbols "$EV" search '{"operation":"symbols","query":"ClusterActions"}'
+facade a-eventiva-gortex-usages "$EV" relations "{\"operation\":\"usages\",\"target\":{\"symbol\":\"$E_CA\"}}"
+facade a-eventiva-gortex-localize "$EV" explore '{"operation":"localize","task":"where is ClusterActions defined and who calls it"}'
+gfy a-github-graphify-explain explain "renderAll()" --graph "$GF/dotgithub.graph.json"
+gfy a-github-graphify-query query "where is renderAll defined and who calls it" --graph "$GF/dotgithub.graph.json"
+facade a-github-gortex-symbols "$GH" search '{"operation":"symbols","query":"renderAll"}'
+facade a-github-gortex-usages "$GH" relations "{\"operation\":\"usages\",\"target\":{\"symbol\":\"$H_RA\"}}"
+facade a-github-gortex-callers "$GH" relations "{\"operation\":\"callers\",\"target\":{\"symbol\":\"$H_RA\"}}"
+
+# (b) blast radius of a shared contract
+gfy b-eventiva-graphify-affected affected "CallerIdentity" --graph "$GF/eventiva.graph.json"
+facade b-eventiva-gortex-impact "$EV" change "{\"operation\":\"impact\",\"symbols\":[\"$E_CI\"]}"
+facade b-eventiva-gortex-usages "$EV" relations "{\"operation\":\"usages\",\"target\":{\"symbol\":\"$E_CI\"}}"
+gfy b-github-graphify-affected affected "loadValues()" --graph "$GF/dotgithub.graph.json"
+facade b-github-gortex-impact "$GH" change "{\"operation\":\"impact\",\"symbols\":[\"$H_LV\"]}"
+
+# (c) docs <-> code
+gfy c-eventiva-graphify-doc explain "docs/cluster.md" --graph "$GF/eventiva.graph.json"
+gfy c-eventiva-graphify-query query "which docs describe the cluster actions module" --graph "$GF/eventiva.graph.json"
+facade c-eventiva-gortex-localize "$EV" explore '{"operation":"localize","task":"which docs describe the cluster actions module (ClusterActions)"}'
+facade c-eventiva-gortex-text "$EV" search '{"operation":"text","query":"ClusterActions","path_prefix":"docs/"}'
+gfy c-github-graphify-doc explain "docs/sync.md" --graph "$GF/dotgithub.graph.json"
+gfy c-github-graphify-query query "which docs describe the render script" --graph "$GF/dotgithub.graph.json"
+facade c-github-gortex-localize "$GH" explore '{"operation":"localize","task":"which docs describe the render script (scripts/render.mjs)"}'
+
+# (d) cross-repo: Eventiva dependents of house-synced tooling
+gfy d-merge merge-graphs "$GF/eventiva.graph.json" "$GF/dotgithub.graph.json" --out "$GF/merged.graph.json"
+gfy d-graphify-merged-explain explain "commit-check.mjs" --graph "$GF/merged.graph.json"
+gfy d-graphify-merged-query query "what in Eventiva depends on the house commit-check tool and the graphify-snapshot reusable workflow" --graph "$GF/merged.graph.json"
+gtx d-gortex-cross-repo "$EV" analyze --kind cross_repo --format json
+facade d-gortex-symbols-workspace "$EV" search '{"operation":"files","query":"commit-check.mjs","scope":"workspace"}'
+facade d-gortex-localize "$EV" explore '{"operation":"localize","task":"what in Eventiva depends on the house commit-check tool and the graphify-snapshot reusable workflow from Resnovas/.github"}'
+facade d-gortex-files-allrepos "$EV" search '{"operation":"files","query":"commit-check.mjs","repo":"*"}'
+
+# (e) PR analysis. Needs GH_TOKEN in the environment (read-only use of the
+# existing gh login); the clones' origin must point at GitHub. Nothing posts.
+gtx e-eventiva-gortex-prs "$EV" prs 1151
+gtx e-eventiva-gortex-prs-1116 "$EV" prs 1116
+gtx e-eventiva-gortex-bundle "$EV" prs bundle 1151 -o "$OUT/e-eventiva-gortex-bundle-1151.json"
+( cd "$EV" && git diff 565205d92~1 565205d92 -- . ':(exclude)graphify-out' ) > "$OUT/pr1116.diff"
+( cd "$EV" && gortex review --diff - --audience agent < "$OUT/pr1116.diff" ) > "$OUT/e-eventiva-gortex-review-1116.txt" 2>&1
+jq -Rs '{operation:"pack", diff:.}' < "$OUT/pr1116.diff" > "$OUT/review-pack-req.json"
+gtx e-eventiva-gortex-review-pack-1116 "$EV" call review --json-file "$OUT/review-pack-req.json" --format gcx
+gfy e-eventiva-graphify-affected-1116 affected "packages/runtime/src/function-instrumentation.ts" --graph "$GF/eventiva.graph.json"
+gtx e-github-gortex-prs-83 "$GH" prs 83
+gfy e-github-graphify-affected-83 affected "tools/lint/funnel.mjs" --graph "$GF/dotgithub.graph.json"

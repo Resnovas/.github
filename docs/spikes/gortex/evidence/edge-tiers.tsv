@@ -1,0 +1,74 @@
+# AST-only baseline (eventiva)
+## tier/origin
+		85516
+	ast_resolved	14684
+	ast_inferred	13729
+	text_matched	2918
+	speculative	1647
+## kinds of interest
+calls		48562
+extends		48
+implements		4
+instantiates		1382
+member_of		1342
+references		3757
+typed_as		2165
+## unresolved/external calls
+35228	3900	118494
+
+# tsgo-enabled (eventiva)
+## tier/origin
+		85478
+	ast_resolved	14460
+	ast_inferred	13622
+	text_matched	2907
+	speculative	1647
+	lsp_resolved	381
+## kinds of interest
+calls		38447
+calls	ast_resolved	6996
+calls	text_matched	2907
+calls	lsp_resolved	189
+calls	ast_inferred	23
+extends	ast_resolved	44
+extends	ast_inferred	4
+implements	ast_resolved	4
+references	speculative	1647
+references		825
+references	ast_resolved	660
+references	ast_inferred	573
+references	lsp_resolved	52
+typed_as	ast_inferred	2075
+typed_as	lsp_resolved	89
+## unresolved / external @eventiva / total
+35145	3900	118495
+
+# tsgo unbounded (eventiva)
+## origin
+	83945
+ast_inferred	12010
+lsp_resolved	11377
+ast_resolved	6771
+text_matched	2678
+speculative	1647
+## kinds of interest by origin
+calls		37092
+calls	lsp_resolved	8143
+calls	text_matched	2678
+calls	ast_resolved	642
+calls	ast_inferred	23
+extends	ast_resolved	41
+extends	ast_inferred	4
+extends	lsp_resolved	3
+implements	ast_resolved	4
+imports		11395
+imports	ast_resolved	18
+references	speculative	1647
+references	lsp_resolved	732
+references		647
+references	ast_inferred	559
+references	ast_resolved	194
+typed_as	lsp_resolved	1397
+typed_as	ast_inferred	701
+## unresolved / external @eventiva / total
+33930	3900	118428
