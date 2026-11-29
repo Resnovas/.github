@@ -83,17 +83,36 @@ If the list of changed files cannot be read, the job warns "Could not list the c
 
 **Inputs.** None.
 
+The shared CodeQL checkout omits every directory named `externals`.
+Put reference snapshots there. Keep source needed by an autobuild outside it.
+
+A third job, `quality (<language>)`, runs the `code-quality` queries that GitHub's managed Code Quality scan runs, on the same checkout without `externals`.
+It replaces the managed scan, which has no way to skip a directory and so extracts every vendored file.
+It reads no repository config, so its findings match the managed scan's.
+It skips `actions`, as the managed scan does.
+It uploads nothing: GitHub accepts Code Quality results only from its managed scan.
+It adds no alert and no merge gate.
+
+To switch a repository from the managed scan:
+
+1. Merge a pull request and compare the `quality` job summary with the managed scan's findings on the same commit.
+2. Turn the managed scan off under Settings > Code security > Code quality.
+
+Keep the managed scan on in a repository whose preset sets `settings.ruleset.codeQuality`.
+That merge gate reads only the managed scan's results.
+
 **Configuration.** Optional `.github/codeql/codeql-config.yml` in the repository, for example:
 
 ```yaml
 paths-ignore:
-  - externals/
+  - generated/
 ```
 
 Queries it lists are added to `security-extended`.
 The file is read from the base commit, so a pull request cannot narrow its own scan; a change to it applies once it merges.
 
 **What you will see.** Checks named `analyze (<language>)`, and alerts under Security > Code scanning, in the categories `/language:<name>`.
+Checks named `quality (<language>)` show a table of Code Quality findings by rule in the job summary, and keep the SARIF file as the artifact `house-quality-sarif-<language>` for seven days.
 The ruleset blocks a merge on a new CodeQL error or a high or critical security alert.
 The preset turns GitHub's automatic CodeQL setup off, because GitHub rejects these results while it is on.
 

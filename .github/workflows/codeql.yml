@@ -11,9 +11,15 @@
 #   analyze    runs the security-extended queries, the suite default setup
 #              ran, once per language under the same /language:<name>
 #              category, so existing alerts carry over.
+#   quality    runs the code-quality suite that GitHub's managed Code Quality
+#              runs, on the same checkout without externals/, so vendored
+#              reference code is never extracted. It reports findings in the
+#              job summary and as an artifact and never uploads, so it adds no
+#              code scanning alerts and no merge gate. Actions workflows are
+#              left out, as the managed scan leaves them out.
 #
 # A repository tunes the analysis with .github/codeql/codeql-config.yml, for
-# example paths-ignore for vendored source; queries it lists are added to
+# example paths-ignore for generated source; queries it lists are added to
 # security-extended. The config is read from the base commit on pull requests
 # and merge queue entries, like the workflow itself, so a change cannot narrow
 # its own scan; a config change applies once it merges. Uses only the workflow
@@ -57,7 +63,7 @@ jobs:
             # as before, rather than stopping the scan.
             changed=$(gh api "repos/$REPOSITORY/compare/$BASE...$HEAD" --jq '
               [.files[]? | select(.status != "removed") | .filename
-               | select(test("^(externals|vendor|node_modules|dist)/|/(vendor|node_modules|dist)/") | not)
+               | select(test("(^|/)(externals|vendor|node_modules|dist)/") | not)
                | capture("\\.(?<ext>[A-Za-z0-9]+)$")?.ext | ascii_downcase]
               | unique
             ') || {
@@ -107,6 +113,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Exclude reference code from extraction and autobuild in every consumer.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !**/externals/
 
       - name: Read the analysis config from the base commit
         id: config
@@ -146,6 +157,92 @@ jobs:
         if: github.event_name == 'pull_request'
         with:
           name: house-codeql-sarif-${{ matrix.language }}
+          path: ${{ steps.analyze.outputs.sarif-output }}/*.sarif
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+
+  quality:
+    name: quality (${{ matrix.language }})
+    needs: languages
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.languages.outputs.matrix) }}
+    steps:
+      - name: Skip languages the managed Code Quality scan leaves out
+        id: scope
+        env:
+          LANGUAGE: ${{ matrix.language }}
+        run: |
+          if [ "$LANGUAGE" = actions ]; then
+            echo "Code Quality does not scan workflow files."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.scope.outputs.run == 'true'
+        with:
+          persist-credentials: false
+          # The same scope as analyze: reference code under externals/ is never extracted.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !**/externals/
+
+      # The managed scan's configuration: only the code-quality suite, no
+      # security queries, and no repository config, so the findings match it.
+      - uses: github/codeql-action/init@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        if: steps.scope.outputs.run == 'true'
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+          queries: code-quality
+          config: |
+            disable-default-queries: true
+
+      - uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        if: steps.scope.outputs.run == 'true'
+        id: analyze
+        with:
+          category: /quality:${{ matrix.language }}
+          output: ${{ runner.temp }}/house-quality-sarif
+          # Code Quality results go only to GitHub's managed endpoint, which a
+          # custom workflow cannot use, so they stay out of code scanning.
+          upload: never
+          upload-database: false
+
+      - name: Summarise the Code Quality findings
+        if: steps.scope.outputs.run == 'true'
+        env:
+          LANGUAGE: ${{ matrix.language }}
+          SARIF: ${{ steps.analyze.outputs.sarif-output }}
+        run: |
+          # The single quotes are deliberate: $ names inside are jq's, not the shell's.
+          # shellcheck disable=SC2016
+          jq -rs --arg language "$LANGUAGE" '
+            [.[].runs[] | .results[]?
+              | {rule: .ruleId, level: (.level // "warning"),
+                 path: (.locations[0].physicalLocation.artifactLocation.uri // "")}] as $results
+            | "### Code Quality (\($language))\n",
+              "\($results | length) findings in \($results | map(.path) | unique | length) files.\n",
+              (if ($results | length) > 0 then
+                "| Rule | Level | Findings |", "| --- | --- | ---: |",
+                ($results | group_by(.rule) | sort_by(-length)[]
+                  | "| `\(.[0].rule)` | \(.[0].level) | \(length) |")
+              else empty end)
+          ' "$SARIF"/*.sarif >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.scope.outputs.run == 'true'
+        with:
+          name: house-quality-sarif-${{ matrix.language }}
           path: ${{ steps.analyze.outputs.sarif-output }}/*.sarif
           if-no-files-found: error
           overwrite: true
