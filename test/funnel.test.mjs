@@ -108,7 +108,7 @@ test('explicit native composition preserves the owned hook and executes its pack
   assert.deepEqual(inspect(), { text: expected, modified: 946684800000 })
   mkdirSync(join(root, '.agents/prompts'), { recursive: true })
   mkdirSync(join(root, 'tools/dev'), { recursive: true })
-  for (const file of ['surfaces.mjs', 'pre-commit.mjs']) copyFileSync(resolve('templates/tools/dev', file), join(root, 'tools/dev', file))
+  for (const file of ['surfaces.mjs', 'pre-commit.mjs', 'externals.mjs']) copyFileSync(resolve('templates/tools/dev', file), join(root, 'tools/dev', file))
   writeFileSync(join(root, '.agents/surfaces.jsonc'), JSON.stringify({ repository: 'synthetic/native', preCommit: native }))
   const setup = () => execFileSync(process.execPath, ['tools/dev/surfaces.mjs', 'install', '--dry-run'], { cwd: root, encoding: 'utf8' })
   assert.match(setup(), /Pre-commit hook: already installed/)
