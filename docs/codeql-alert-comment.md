@@ -1,6 +1,6 @@
 # CodeQL PR alert comment
 
-RES-70 ([Linear](https://linear.app/resnovas/issue/RES-70), [GitHub #66](https://github.com/Resnovas/.github/issues/66)) adds one `github-actions[bot]` comment after **House CodeQL** finishes. It lists open alerts for the current PR merge ref: rule ID, security severity (or diagnostic severity), file:line, message and each original source-to-sink thread, in order. These are static-analysis paths, not runtime traces. Identical snapshots do not write another comment; newer snapshots update the owned comment.
+RES-70 ([GitHub #66](https://github.com/Resnovas/.github/issues/66)) adds one `github-actions[bot]` comment after **House CodeQL** finishes. It lists open alerts for the current PR merge ref: rule ID, security severity (or diagnostic severity), file:line, message and each original source-to-sink thread, in order. These are static-analysis paths, not runtime traces. Identical snapshots do not write another comment; newer snapshots update the owned comment.
 
 ## Evidence source and trust boundary
 

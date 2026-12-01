@@ -6,7 +6,7 @@ Jonathan (@TGTGamer) approved this named AI-21/AI-31 exception on 2026-11-20, re
 
 ## Delivery timeline
 
-Owner: [implementation worker](https://ampcode.com/threads/T-91eb2b98-52a8-404b-8a2b-2aec9ef35aca). Paired issue: [RES-71](https://linear.app/resnovas/issue/RES-71), [Resnovas/.github#67](https://github.com/Resnovas/.github/issues/67).
+Owner: [implementation worker](https://ampcode.com/threads/T-91eb2b98-52a8-404b-8a2b-2aec9ef35aca). Paired issue: RES-71, [Resnovas/.github#67](https://github.com/Resnovas/.github/issues/67).
 
 - Completed, 2026-11-20T13:03Z: read back the paired brief and current origin/main; retained the separate CodeQL packet without adopting unpublished work.
 - Completed, 2026-11-20T13:05Z: canonical policy and directly conflicting guidance updated; render and agent-doc generation passed. `node --run verify:static` passed document budgets and six-interface registry coverage; `node --run verify` passed 105 tests, zero failures, 100% covered renderer-library lines and 98.57% branches on the local proposed tree. No check, permission or runtime code changed.

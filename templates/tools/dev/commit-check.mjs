@@ -13,9 +13,9 @@
 //   node tools/dev/commit-check.mjs --message "<text>"     check a message
 //     --author "Name <email>"   the author to check against; git's by default
 //     --no-diff                 skip the staged-text scan
-// TASK_LINEAR_PREFIX in house sync.values opts a repository into paired
-// Linear/GitHub issue references. Unmapped repositories default to none.
-// This offline check verifies syntax, not remote mapping or acceptance.
+// TASK_PLANE_PROJECT in house sync.values opts a repository into requiring
+// its Plane work item ID on task commits. Other repositories default to none.
+// This offline check verifies syntax, not the work item or its acceptance.
 //
 // `node tools/dev/surfaces.mjs install` (run by setup) installs it as
 // .git/hooks/commit-msg. It has no dependencies and never talks to the
@@ -41,8 +41,8 @@ const EMOJI = /\p{Extended_Pictographic}/u
 const HOST_LINE = /^(?:claude-session|made-with|generated-by|generated with|🤖)/i
 
 // Staged files the dash scan leaves alone: generated, vendored or not text.
-// The Linear mirror paths preserve verbatim source, not human-authored prose.
-const SKIP_PATH = /^(?:graphify-out\/|graphify-snapshot\/|externals\/|docs\/reference\/|docs\/planning\/issues\/|tools\/documentation\/linear-snapshot\.json$|LLMS\.md$|CHANGELOG\.md$|.*lock\.(?:yaml|json)$|.*\.(?:min\.js|map|svg|png|jpe?g|gif|pdf|woff2?|ttf|ico)$)/
+// The generated issue mirror preserves verbatim source, not human-authored prose.
+const SKIP_PATH = /^(?:graphify-out\/|graphify-snapshot\/|externals\/|docs\/reference\/|docs\/planning\/issues\/|LLMS\.md$|CHANGELOG\.md$|.*lock\.(?:yaml|json)$|.*\.(?:min\.js|map|svg|png|jpe?g|gif|pdf|woff2?|ttf|ico)$)/
 
 // TypeScript the code scan covers: sources, not tests, typings, vendored code
 // or repository tooling (coding-preferences, references/effect.md).
@@ -103,10 +103,10 @@ const parseMessage = (message) => {
  *
  * @param {string} message
  * @param {{ name: string, email: string }} author
- * @param {string} linearPrefix - Configured team key, or none for unmapped repositories.
+ * @param {string} planeProject - Configured Plane project key, or none for repositories without one.
  * @returns {string[]}
  */
-export const checkMessage = (message, author, linearPrefix = 'none') => {
+export const checkMessage = (message, author, planeProject = 'none') => {
   const problems = []
   const { subject, lines, trailers } = parseMessage(message)
   const text = lines.join('\n')
@@ -124,14 +124,12 @@ export const checkMessage = (message, author, linearPrefix = 'none') => {
 
   // Opt in through the existing renderer, not by guessing tracker IDs from
   // branch names or contacting a tracker in a local commit hook.
-  if (linearPrefix !== 'none') {
-    if (!/^[A-Z][A-Z0-9]*$/.test(linearPrefix)) {
-      problems.push('An invalid task Linear prefix was rendered; set TASK_LINEAR_PREFIX to the verified team key or none in house sync.values.')
+  if (planeProject !== 'none') {
+    if (!/^[A-Z][A-Z0-9]*$/.test(planeProject)) {
+      problems.push('An invalid task Plane project was rendered; set TASK_PLANE_PROJECT to the verified project key or none in house sync.values.')
     } else {
-      const linear = new RegExp(`(?:^|[^A-Za-z0-9_-])${linearPrefix}-[1-9]\\d*(?![A-Za-z0-9_-])`)
-      const github = /(?:^|[\s(,])(?:[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+#[1-9]\d*|https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/issues\/[1-9]\d*)(?=$|[\s),.;])/m
-      if (!linear.test(text)) problems.push(`Reference the owning ${linearPrefix} issue in this task commit, including generated docs/graph commits; use a verified ID, never a placeholder.`)
-      if (!github.test(text)) problems.push('Reference the verified linked, qualified GitHub issue as owner/repo#number or https://github.com/owner/repo/issues/number; a bare #number or pull request is not a mapping. Use Refs for partial delivery, not closing keywords.')
+      const workItem = new RegExp(`(?:^|[^A-Za-z0-9_-])${planeProject}-[1-9]\\d*(?![A-Za-z0-9_-])`)
+      if (!workItem.test(text)) problems.push(`Reference the owning ${planeProject} work item in this task commit, including generated docs/graph commits, with Refs for partial delivery or Closes when it fully delivers the item; use a verified ID, never a placeholder.`)
     }
   }
 
@@ -365,8 +363,8 @@ const main = () => {
   if (scanDiff && ['MERGE_HEAD', 'REVERT_HEAD'].some((head) => existsSync(resolve(git('rev-parse', '--git-path', head).trim())))) scanDiff = false
   // Keep rendered configuration as data: even quotes/newlines cannot become
   // executable JavaScript before the team-key validation runs.
-  const linearPrefix = readFileSync(new URL('./commit-check-linear-prefix.txt', import.meta.url), 'utf8').trim()
-  const problems = [...checkMessage(message, author, linearPrefix), ...(scanDiff ? checkStagedText(git('diff', '--cached', '--unified=1', '--no-color')) : [])]
+  const planeProject = readFileSync(new URL('./commit-check-plane-project.txt', import.meta.url), 'utf8').trim()
+  const problems = [...checkMessage(message, author, planeProject), ...(scanDiff ? checkStagedText(git('diff', '--cached', '--unified=1', '--no-color')) : [])]
   for (const problem of problems) console.error(`commit-check: ${problem}`)
   if (problems.length > 0) console.error('commit-check: the commit was not made. Fix the message or the staged text, or set HOUSE_SKIP_COMMIT_CHECK=1 for an emergency commit; the pull request check still applies.')
   return problems.length === 0 ? 0 : 1

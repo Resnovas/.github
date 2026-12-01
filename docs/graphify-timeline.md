@@ -1,6 +1,6 @@
 # Graphify migration timeline
 
-Owner: [implementation thread](https://ampcode.com/threads/T-01a21be5-639d-7648-a3d5-d9b54cf795e2). Approved [plan revision 2](https://ampcode.com/artifacts/eventiva-graph-generation-378f45fd-4d09-4849-8f38-1949db89f302). Verified mappings: [RES-74](https://linear.app/resnovas/issue/RES-74) / [Resnovas/.github#87](https://github.com/Resnovas/.github/issues/87) and [EVE-305](https://linear.app/resnovas/issue/EVE-305) / [Resnovas/Eventiva#1108](https://github.com/Resnovas/Eventiva/issues/1108).
+Owner: [implementation thread](https://ampcode.com/threads/T-01a21be5-639d-7648-a3d5-d9b54cf795e2). Approved [plan revision 2](https://ampcode.com/artifacts/eventiva-graph-generation-378f45fd-4d09-4849-8f38-1949db89f302). Verified mappings: RES-74 / [Resnovas/.github#87](https://github.com/Resnovas/.github/issues/87) and EVE-305 / [Resnovas/Eventiva#1108](https://github.com/Resnovas/Eventiva/issues/1108).
 
 ## Current acceptance checkpoint - 2026-11-27T21:11:04Z
 
@@ -46,4 +46,4 @@ flowchart LR
     Tests --> Delivery[Protected delivery and hosted artifact proof]
 ```
 
-The [migration guide](graphify.md) owns branch/cache preservation and lifecycle commands. Graphify Cloud is unavailable; no memory write is claimed. Linear checkpoint read back at [house](https://github.com/Resnovas/.github/issues/87#issuecomment-7212638017) and [Eventiva](https://github.com/Resnovas/Eventiva/issues/1108#issuecomment-7212638146). Actions-settings reads also return403. This checkpoint records local proof, not hosted publication or deployment.
+The [migration guide](graphify.md) owns branch/cache preservation and lifecycle commands. Graphify Cloud is unavailable; no memory write is claimed. Tracker checkpoint read back at [house](https://github.com/Resnovas/.github/issues/87#issuecomment-7212638017) and [Eventiva](https://github.com/Resnovas/Eventiva/issues/1108#issuecomment-7212638146). Actions-settings reads also return403. This checkpoint records local proof, not hosted publication or deployment.

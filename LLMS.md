@@ -116,31 +116,30 @@ A new synced file needs three things besides the template itself: an entry in
 `templates/.prettierignore` if Prettier can format it (a test fails otherwise),
 a row in `docs/synced-files.md`, and a render so the root copy exists.
 
-## Generated Linear source and the commit hook
+## Generated issue mirror and the commit hook
 
-`templates/tools/dev/commit-check.mjs` fixes the generated-source exclusions by path: `docs/planning/issues/**` and exactly `tools/documentation/linear-snapshot.json` preserve verbatim Linear text, including historical em and en dashes. These are generated-source locations only. Human-authored planning prose outside the issue mirror and arbitrary JSON remain subject to the existing ASCII dash rule. Content markers and local configuration cannot extend these exclusions; commit-message checks are unchanged.
+`templates/tools/dev/commit-check.mjs` fixes the generated-source exclusion by path: `docs/planning/issues/**` preserves verbatim tracker text, including historical em and en dashes. It is a generated-source location only. Human-authored planning prose outside the issue mirror and arbitrary JSON remain subject to the existing ASCII dash rule. Content markers and local configuration cannot extend the exclusion; commit-message checks are unchanged.
 
 For example, preserve a generated `docs/planning/issues/EVE-45.md` description unchanged, but use ASCII hyphen-minus in `docs/planning/timeline.md`. Verify with `node --test test/commit-check.test.mjs`. Render the canonical template and deliver it through the repository's existing house-sync rules; do not patch a downstream managed copy independently or rewrite mirrored source to pass the hook.
 
 ## Development task traceability
 
-Follow [AGENTS.md, Issues and handoff](../../../AGENTS.md#issues-and-handoff) for task-owned start, blocked, pause/handoff and verified-delivery updates. Verify the actual Linear/GitHub pair and mirrored comments, preserve other active slices, and keep read-only requests read-only. Every mapped task commit, including generated outputs, cites both verified issues; partial delivery uses `Refs`, never whole-issue closure.
+Follow [AGENTS.md, Issues and handoff](../../../AGENTS.md#issues-and-handoff) for task-owned start, blocked, pause/handoff and verified-delivery updates. The owning Plane work item carries the `Agent thread` and `AI level` properties; `Human review` stays blank for the person. Preserve other active slices and keep read-only requests read-only. Every task commit, including generated outputs, cites the work item ID; partial delivery uses `Refs`, and only the commit and PR that fully deliver the item use `Closes`.
 
-The existing renderer accepts optional `sync.values.TASK_LINEAR_PREFIX` from the downstream local `.github/smartcloud.yml`. It renders only into plaintext `tools/dev/commit-check-linear-prefix.txt`, never executable JavaScript. Sync that file with the checker; a missing file fails closed. Default `none` leaves unmapped repositories compatible; a verified uppercase team key such as Eventiva's `EVE` makes the offline checker require that exact key and a qualified GitHub issue reference on ordinary commits. `Refs: EVE-266, Resnovas/Eventiva#1053` is this rollout's verified pair, not IDs to copy into unrelated tasks. Full GitHub issue URLs also work. Bare numbers, pull request URLs, different/prefixed keys and references hidden in git comments or the verbose diff fail. Invalid prefix values, including quote/backtick/newline injection payloads, fail explicitly without executing configuration. Existing git-generated exceptions and signing/credit/staged-source rules are unchanged.
+The existing renderer accepts optional `sync.values.TASK_PLANE_PROJECT` from the downstream local `.github/smartcloud.yml`. It renders only into plaintext `tools/dev/commit-check-plane-project.txt`, never executable JavaScript. Sync that file with the checker; a missing file fails closed. Default `none` leaves repositories without a Plane project compatible, and a repository that set an earlier task-prefix value must set `TASK_PLANE_PROJECT` in the same sync or the check falls back to `none`; a verified uppercase project key such as Eventiva's `EVE` makes the offline checker require a work item ID with that exact key on ordinary commits, as in `Refs: EVE-266` or `Closes EVE-266`. Bare numbers, GitHub references alone, different or prefixed keys and references hidden in git comments or the verbose diff fail. Invalid project values, including quote/backtick/newline injection payloads, fail explicitly without executing configuration. Existing git-generated exceptions and signing/credit/staged-source rules are unchanged.
 
-Run `node --test test/commit-check.test.mjs`, then normal render/test/check and doc generation. The rendered CLI tests cover both default-unmapped and opted-in behavior, including generated graph/docs commits. This is a syntax guard, not remote mapping verification, tracker synchronization, acceptance or a new runtime feature flag. An accepted upstream change and normal downstream sync must precede downstream managed adoption. Record this rollout's actual evidence and remaining house/sync acceptance in [the canonical timeline](https://github.com/Resnovas/Eventiva/blob/main/docs/planning/timeline.md) and both linked trackers; never report a proposed template as delivered everywhere.
+Run `node --test test/commit-check.test.mjs`, then normal render/test/check and doc generation. The rendered CLI tests cover both the default and opted-in behavior, including generated graph/docs commits. This is a syntax guard, not work item verification, tracker synchronization, acceptance or a new runtime feature flag. An accepted upstream change and normal downstream sync must precede downstream managed adoption.
 
 ## Issue forms
 
-`templates/.github/ISSUE_TEMPLATE/` holds one form per kind of issue, matching
-the Linear issue templates so an issue reads the same on either tracker:
+`templates/.github/ISSUE_TEMPLATE/` holds one form per kind of issue:
 
-| Form | Title prefix | Label | Linear template |
-| --- | --- | --- | --- |
-| `bug_report.yml` | `fix: ` | `bug` | Bug report |
-| `feature_request.yml` | `feat: ` | `enhancement` | General |
-| `documentation.yml` | `docs: ` | `documentation` | Documentation review |
-| `performance.yml` | `perf: ` | `performance` | Bug report (measured) |
+| Form | Title prefix | Label |
+| --- | --- | --- |
+| `bug_report.yml` | `fix: ` | `bug` |
+| `feature_request.yml` | `feat: ` | `enhancement` |
+| `documentation.yml` | `docs: ` | `documentation` |
+| `performance.yml` | `perf: ` | `performance` |
 
 Every form ends with the same three required fields, in this order:
 `duplicates`, `ai-level` (a dropdown of the AI policy levels) and `ai-tools`,
@@ -468,7 +467,7 @@ Every rule in the shared `jsdoc` plugin delegates to the vendor unchanged except
 
 The synced module location under `tools/lint/` anchors the repository root and adjacent `tools/license/header.txt`; ESLint can run from the root or a nested package. Resolve relative input filenames against ESLint's cwd, then compare the current-year header with the repository-relative filename. Root/nested-cwd fixtures preserve noncanonical-header and declaration rejection. All 19 rule fixture pairs run with and without headers; additional rule/autofix and rendered consumer fixtures prove legal text stays intact while invalid settings and declaration diagnostics remain visible. Do not exempt top comments generally, suppress whole files, or let headers stand in for declaration JSDoc. Keep the licence gate required.
 
-The document inventory selects tracked and non-ignored untracked Markdown before buffering and has no fixed subprocess-output cap. Within `docs/`, only balanced standalone Linear/Planning generated-region pairs outside code fences are omitted from budget accounting. Count all authored text surrounding those regions together. Malformed regions remain fully counted; unmarked documents receive no exemption. Keep the generator drift checks required: marker recognition does not prove generator ownership or authorize moving authored content into generated regions. Regression fixtures exceed Eventiva's reported 3,303,046-byte inventory and retain failing authored-line/byte boundary controls.
+The document inventory selects tracked and non-ignored untracked Markdown before buffering and has no fixed subprocess-output cap. Within `docs/`, only balanced standalone planning generated-region pairs outside code fences are omitted from budget accounting. Count all authored text surrounding those regions together. Malformed regions remain fully counted; unmarked documents receive no exemption. Keep the generator drift checks required: marker recognition does not prove generator ownership or authorize moving authored content into generated regions. Regression fixtures exceed Eventiva's reported 3,303,046-byte inventory and retain failing authored-line/byte boundary controls.
 
 AI-03 distinguishes author-matched agent provenance from human DCO certification. Human-authored/self-signed commits follow the ordinary human path; agent-authored commits require human PR certification through `Accountable human`, which alone suffices on a maintainer's own PR. Read `docs/commit-signers.md` for signature evidence and the tested policy contract. The commit-msg hook cannot authenticate signing accounts; existing smartcloud integration still needs coordinated adoption.
 

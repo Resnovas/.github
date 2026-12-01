@@ -193,7 +193,7 @@ test('document budgets reject both line inflation and a single enormous paragrap
   const regions = fixture()
   git(regions, 'init', '-q')
   mkdirSync(join(regions, 'docs'))
-  for (const generator of ['linear', 'planning']) {
+  for (const generator of ['planning']) {
     const generated = `<!-- ${generator}:generated:start -->\n${'Generated source\n'.repeat(500)}<!-- ${generator}:generated:end -->\n`
     writeFileSync(join(regions, 'docs/mixed.md'), generated)
     assert.deepEqual(checkDocs(regions), [])
