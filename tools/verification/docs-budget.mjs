@@ -19,7 +19,7 @@ function authoredText(text) {
       if (!region) authored.push(line)
       continue
     }
-    const marker = !fence && /^<!-- (linear|planning):generated:(start|end) -->$/.exec(value)
+    const marker = !fence && /^<!-- (planning):generated:(start|end) -->$/.exec(value)
     if (marker) {
       if (marker[2] === 'start' && !region) region = marker[1]
       else if (marker[2] === 'end' && region === marker[1]) region = undefined

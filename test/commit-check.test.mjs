@@ -37,31 +37,28 @@ test('a conventional, signed-off, human-authored commit passes', () => {
   )
 })
 
-test('mapped tasks require both their exact Linear prefix and a qualified GitHub issue on every ordinary commit', () => {
+test('a repository with a Plane project requires its work item ID on every ordinary commit', () => {
   for (const subject of ['fix(auth): reject expired tokens', 'chore(graphify): refresh the code graph', 'docs: regenerate agent docs']) {
     const message = `${subject}\n\n${signed}`
-    assert.equal(checkMessage(message, human, 'EVE').length, 2)
-    assert.equal(checkMessage(`${subject}\n\nRefs: EVE-266\n\n${signed}`, human, 'EVE').length, 1)
-    for (const reference of ['Resnovas/Eventiva#1053', 'https://github.com/Resnovas/Eventiva/issues/1053']) {
-      assert.deepEqual(checkMessage(`${subject}\n\nRefs: EVE-266, ${reference}\n\n${signed}`, human, 'EVE'), [])
+    assert.equal(checkMessage(message, human, 'EVE').length, 1)
+    for (const reference of ['Refs: EVE-266', 'Closes EVE-266', 'Closes: EVE-266']) {
+      assert.deepEqual(checkMessage(`${subject}\n\n${reference}\n\n${signed}`, human, 'EVE'), [])
     }
+    assert.deepEqual(checkMessage(`${subject}\n\nCloses HOUSERULES-7\n\n${signed}`, human, 'HOUSERULES'), [])
     // Unmapped repositories keep the existing signing and disclosure contract.
     assert.deepEqual(checkMessage(message, human), [])
     assert.match(checkMessage(subject, human).join('\n'), /No Signed-off-by/)
   }
 })
 
-test('traceability rejects wrong prefixes, bare numbers, pull requests and references hidden in comments or verbose diffs', () => {
-  for (const linear of ['OTHER-266', 'NOT-EVE-266', 'EVE-0', 'EVE-266suffix']) {
-    assert.match(checkMessage(`fix: x\n\nRefs: ${linear}, Resnovas/Eventiva#1053\n\n${signed}`, human, 'EVE').join('\n'), /owning EVE issue/)
+test('traceability rejects other projects, bare numbers and references hidden in comments or verbose diffs', () => {
+  for (const reference of ['OTHER-266', 'NOT-EVE-266', 'EVE-0', 'EVE-266suffix', '#266', 'Resnovas/Eventiva#266']) {
+    assert.match(checkMessage(`fix: x\n\nRefs: ${reference}\n\n${signed}`, human, 'EVE').join('\n'), /owning EVE work item/)
   }
-  for (const github of ['#1053', 'Resnovas/Eventiva#0', 'https://github.com/Resnovas/Eventiva/pull/1053', 'https://example.com/Resnovas/Eventiva/issues/1053']) {
-    assert.match(checkMessage(`fix: x\n\nRefs: EVE-266, ${github}\n\n${signed}`, human, 'EVE').join('\n'), /qualified GitHub issue/)
+  for (const hidden of ['# Refs: EVE-266', '# ------------------------ >8 ------------------------\nRefs: EVE-266']) {
+    assert.equal(checkMessage(`fix: x\n\n${signed}\n${hidden}`, human, 'EVE').length, 1)
   }
-  for (const hidden of ['# Refs: EVE-266, Resnovas/Eventiva#1053', '# ------------------------ >8 ------------------------\nRefs: EVE-266, Resnovas/Eventiva#1053']) {
-    assert.equal(checkMessage(`fix: x\n\n${signed}\n${hidden}`, human, 'EVE').length, 2)
-  }
-  assert.match(checkMessage(`fix: x\n\n${signed}`, human, 'EVE|OTHER').join('\n'), /invalid task Linear prefix/)
+  assert.match(checkMessage(`fix: x\n\n${signed}`, human, 'EVE|OTHER').join('\n'), /invalid task Plane project/)
   // Keep git's existing merge/revert/fixup handling; normal graph commits are not exempt.
   assert.deepEqual(checkMessage("Merge branch 'main'", human, 'EVE'), [])
   assert.deepEqual(checkMessage('Revert "fix: x"', human, 'EVE'), [])
@@ -204,11 +201,10 @@ test('long dashes fail in the message and in added staged lines, outside generat
   assert.match(problems[0], /^docs\/a\.md/)
 })
 
-test('only the exact generated Linear mirror paths preserve verbatim source dashes', () => {
+test('only the generated issue mirror path preserves verbatim source dashes', () => {
   const mirrors = [
     'docs/planning/issues/EVE-45.md',
     'docs/planning/issues/archive/EVE-46.md',
-    'tools/documentation/linear-snapshot.json',
   ]
   const authored = [
     'docs/planning/README.md',
@@ -217,9 +213,7 @@ test('only the exact generated Linear mirror paths preserve verbatim source dash
     'docs/planning/issues-archive/EVT-1.md',
     'other/docs/planning/issues/EVT-1.md',
     'tools/documentation/other.json',
-    'tools/documentation/linear-snapshot.json.backup',
-    'tools/documentation/linear-snapshot.json/extra.json',
-    'other/tools/documentation/linear-snapshot.json',
+    'tools/documentation/snapshot.json',
   ]
   for (const dash of ['\u2013', '\u2014']) {
     // A generated marker cannot grant an exclusion to an arbitrary path.
@@ -228,12 +222,12 @@ test('only the exact generated Linear mirror paths preserve verbatim source dash
       `--- a/${path}`,
       `+++ b/${path}`,
       '@@ -0,0 +1,2 @@',
-      '+<!-- Generated from Linear. Do not edit. -->',
+      '+<!-- Generated from the tracker. Do not edit. -->',
       `+{"description":"Historical source ${dash} preserved verbatim"}`,
     ].join('\n')
     for (const path of mirrors) {
       assert.deepEqual(checkStagedText(hunk(path)), [], path)
-      assert.deepEqual(checkStagedText(hunk(path).replace('+<!-- Generated from Linear. Do not edit. -->\n', '')), [], path)
+      assert.deepEqual(checkStagedText(hunk(path).replace('+<!-- Generated from the tracker. Do not edit. -->\n', '')), [], path)
     }
     for (const path of authored) {
       const problems = checkStagedText(hunk(path))
@@ -289,8 +283,8 @@ test('the rendered command line reads messages and enforces the configured mappi
   const directory = mkdtempSync(join(parent, 'commit-check-'))
   t.after(() => rmSync(directory, { recursive: true, force: true }))
   const rendered = join(directory, 'commit-check.mjs')
-  const prefixFile = join(directory, 'commit-check-linear-prefix.txt')
-  const prefixTemplate = readFileSync(new URL('../templates/tools/dev/commit-check-linear-prefix.txt', import.meta.url), 'utf8')
+  const prefixFile = join(directory, 'commit-check-plane-project.txt')
+  const prefixTemplate = readFileSync(new URL('../templates/tools/dev/commit-check-plane-project.txt', import.meta.url), 'utf8')
   const source = readFileSync(script, 'utf8')
   writeFileSync(rendered, renderText(source, {}))
   writeFileSync(prefixFile, renderText(prefixTemplate, {}))
@@ -307,17 +301,17 @@ test('the rendered command line reads messages and enforces the configured mappi
   assert.equal(failed.code, 1)
   assert.match(failed.stderr, /commit-check: Subject "nope"/)
   assert.equal(run('--no-diff').code, 2)
-  writeFileSync(prefixFile, renderText(prefixTemplate, { TASK_LINEAR_PREFIX: 'EVE' }))
+  writeFileSync(prefixFile, renderText(prefixTemplate, { TASK_PLANE_PROJECT: 'EVE' }))
   assert.equal(run('--message', `chore(graphify): refresh graph\n\n${signed}`, '--author', 'Jane Doe <jane@example.com>', '--no-diff').code, 1)
   const messageFile = join(directory, 'message.txt')
-  writeFileSync(messageFile, `chore(graphify): refresh graph\n\nRefs: EVE-266, Resnovas/Eventiva#1053\n\n${signed}`)
+  writeFileSync(messageFile, `chore(graphify): refresh graph\n\nRefs: EVE-266\n\n${signed}`)
   assert.equal(run(messageFile, '--author', 'Jane Doe <jane@example.com>', '--no-diff').code, 0)
   for (const prefix of ["none' + (console.error('PREFIX_EXECUTED'), '') + '", '` ${process.exit(0)}', 'EVE\nconsole.error("PREFIX_EXECUTED")']) {
-    writeFileSync(prefixFile, renderText(prefixTemplate, { TASK_LINEAR_PREFIX: prefix }))
+    writeFileSync(prefixFile, renderText(prefixTemplate, { TASK_PLANE_PROJECT: prefix }))
     const invalid = run(messageFile, '--author', 'Jane Doe <jane@example.com>', '--no-diff')
     assert.doesNotMatch(invalid.stderr, /PREFIX_EXECUTED/)
     assert.equal(invalid.code, 1)
-    assert.match(invalid.stderr, /invalid task Linear prefix/)
+    assert.match(invalid.stderr, /invalid task Plane project/)
   }
   rmSync(prefixFile)
   assert.equal(run(messageFile, '--author', 'Jane Doe <jane@example.com>', '--no-diff').code, 1)
@@ -340,7 +334,7 @@ test('installed commit hook rejects generated output while preserving migration,
   git('config', 'user.email', human.email)
   git('config', 'commit.gpgsign', 'false')
   write('tools/dev/commit-check.mjs', readFileSync(script, 'utf8'))
-  write('tools/dev/commit-check-linear-prefix.txt', 'none\n')
+  write('tools/dev/commit-check-plane-project.txt', 'none\n')
   const caller = readFileSync(new URL('../templates/.github/workflows/house-graphify.yml', import.meta.url), 'utf8')
   write('.github/workflows/house-graphify.yml', caller)
   const permitted = /^      publication-message: '([^'\r\n]+)'$/m.exec(caller)?.[1]

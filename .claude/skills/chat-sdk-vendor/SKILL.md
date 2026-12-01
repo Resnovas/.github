@@ -1,6 +1,6 @@
 ---
 name: chat-sdk-vendor
-description: 'Vercel Chat SDK vendor routing (npm `chat`, MIT): one TypeScript bot that runs on many chat platforms through `@chat-adapter/*` packages, including Discord, GitHub, Linear, Twilio (SMS and MMS), Web (AI SDK useChat protocol), Slack, Microsoft Teams, Google Chat, Gmail, Telegram, WhatsApp, Messenger, Instagram, Notion and X; mentions, direct messages, threads, reactions, slash commands, cards, modals, files and streamed AI replies; Redis, Postgres or memory state. Routes to Vercel''s own chat-sdk Agent Skill at a pinned commit and carries the house overrides. Use when building a chatbot or support agent, adding a bot to Discord, GitHub, Linear, SMS or a website, or writing a custom chat adapter.'
+description: 'Vercel Chat SDK vendor routing (npm `chat`, MIT): one TypeScript bot that runs on many chat platforms through `@chat-adapter/*` packages, including Discord, GitHub, Twilio (SMS and MMS), Web (AI SDK useChat protocol), Slack, Microsoft Teams, Google Chat, Gmail, Telegram, WhatsApp, Messenger, Instagram, Notion and X; mentions, direct messages, threads, reactions, slash commands, cards, modals, files and streamed AI replies; Redis, Postgres or memory state. Routes to Vercel''s own chat-sdk Agent Skill at a pinned commit and carries the house overrides. Use when building a chatbot or support agent, adding a bot to Discord, GitHub, SMS or a website, or writing a custom chat adapter.'
 license: MIT
 ---
 # Chat SDK vendor routing
@@ -11,7 +11,7 @@ A routing layer over Vercel's published Agent Skill for the Chat SDK (npm `chat`
 
 ## The two rules that bite hardest
 
-1. **One bot, many adapters.** Write the bot logic once and add platforms as adapters. The house channels are Discord, GitHub, Linear, Twilio and Web; prefer a vendor-official adapter over a hand-built integration for any other platform.
+1. **One bot, many adapters.** Write the bot logic once and add platforms as adapters. The house channels are Discord, GitHub, Twilio and Web; prefer a vendor-official adapter over a hand-built integration for any other platform.
 2. **Bot logic is Effect; the SDK is the edge.** Handlers call into Effect services for AI, data and flags. The AI replies come from the AI SDK wrapped in Effect; see `ai-sdk-vendor`.
 
 ## Source

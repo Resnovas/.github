@@ -1,6 +1,6 @@
 # Native control release repair
 
-Owner: [EVE-261](https://linear.app/resnovas/issue/EVE-261) /
+Owner: EVE-261 /
 [Resnovas/Eventiva#1035](https://github.com/Resnovas/Eventiva/issues/1035).
 This is a partial canonical process-owner repair, not whole-issue acceptance.
 [Process lane](https://ampcode.com/threads/T-5dcbf3b4-41e4-4df0-906d-93629eebe199).

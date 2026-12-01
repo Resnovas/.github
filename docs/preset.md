@@ -78,7 +78,7 @@ Six rules, checked on every pull request (trusted bots are exempt from all six):
 | `no-emoji` | No emoji in the title or description. | Warning |
 | `no-long-dashes` | No em or en dashes in the title or description. | Warning |
 | `checklist-done` | No unticked `- [ ]` checklist items in the description: say what was done instead. | Warning |
-| `closing-reference` | The pull request names the work item it closes: a closing keyword and a reference in the description, such as `Closes: EVE-<number>` or `Closes #<number>`, or a Linear key in the branch or title (smartcloud's `linksIssue` condition). Only the trusted bots are exempt, by author. | Error |
+| `closing-reference` | The pull request names the work item it closes: a closing keyword and a reference in the description, such as `Closes: EVE-<number>` or `Closes #<number>`, or a work item key, such as `HOUSERULES-<number>`, in the branch or title (smartcloud's `linksIssue` condition). Only the trusted bots are exempt, by author. | Error |
 
 Titles matter because the merge queue squashes a pull request into one commit named by its title, and conventional commits drive the changelog and the version number.
 

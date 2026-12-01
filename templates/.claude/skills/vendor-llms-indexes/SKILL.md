@@ -60,7 +60,7 @@ Verified 2026-09-17 (HTTP 200, text).
 ## Checked and found to have none
 
 On the same date, with no `llms.txt` and no published skills or rules: Figma,
-Linear, Clay, GitHub (see awesome-copilot for Copilot-specific instructions),
+Clay, GitHub (see awesome-copilot for Copilot-specific instructions),
 BrowserStack, Chrome DevTools, plane, MDN, Icons8, Eagle, Apollo, Home
 Assistant, work-iq, ms-docs, m365 toolkit, bankmcp, ssh-mcp-server.
 

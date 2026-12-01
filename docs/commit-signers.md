@@ -2,7 +2,7 @@
 
 **Proposal for review, not a live CI gate.** The local hook accepts author-matched provenance; the signature and human-certification evaluators await a trusted CI adapter. This is separate from native-self-build [PR #77](https://github.com/Resnovas/.github/pull/77).
 
-Tracking: [RES-67](https://linear.app/resnovas/issue/RES-67) / [house #55](https://github.com/Resnovas/.github/issues/55), parent RES-66 / house #54. Source owner: [house funnel thread](https://ampcode.com/threads/T-01a1f637-2241-770e-aa29-22cf10bd727e).
+Tracking: RES-67 / [house #55](https://github.com/Resnovas/.github/issues/55), parent RES-66 / house #54. Source owner: [house funnel thread](https://ampcode.com/threads/T-01a1f637-2241-770e-aa29-22cf10bd727e).
 
 ## Approved intent and remaining decisions
 

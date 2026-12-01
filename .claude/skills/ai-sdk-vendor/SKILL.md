@@ -34,7 +34,7 @@ For an upgrade, the vendor also ships `skills/migrate-ai-sdk-v6-to-v7/SKILL.md` 
 ## Companions
 
 - `coding-preferences` - `references/ai.md` for the AI stack decision, `references/effect.md` for Effect rules.
-- `chat-sdk-vendor` - chat bots across Discord, GitHub, Linear, Twilio and the web.
+- `chat-sdk-vendor` - chat bots across Discord, GitHub, Twilio and the web.
 - `workflow-sdk-vendor` - durable steps for long-running agents.
 - `instrument-llm-analytics` (ships with the PostHog MCP) - tracing AI calls into PostHog.
 

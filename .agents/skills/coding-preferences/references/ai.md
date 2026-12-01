@@ -19,7 +19,7 @@ Preferences and rationale only. For how any of these work - current API, options
 | Model calls, streaming, structured output, tools, agents, AI UI | AI SDK alongside Effect AI | `ai-sdk-vendor` |
 | Durable backend agents | eve | `references/vercel.md` |
 | Long-running or resumable steps | Vercel Workflow, with Effect inside each step | `workflow-sdk-vendor` |
-| Chat surfaces (Discord, GitHub, Linear, Twilio, web) | Chat SDK | `chat-sdk-vendor` |
+| Chat surfaces (Discord, GitHub, Twilio, web) | Chat SDK | `chat-sdk-vendor` |
 | Acting on behalf of users in other apps | Vercel Connect | `references/vercel.md` |
 | Running AI-generated or user-submitted code | Vercel Sandbox | `references/vercel.md` |
 

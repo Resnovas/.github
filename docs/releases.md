@@ -41,7 +41,7 @@ it does not create or push tags. Run it in a disposable checkout on CI.
 
 ## <a id="future"></a>What the sync will manage later
 
-When smartcloud's sync manages Nx release configuration ([SMC-81](https://linear.app/resnovas/issue/SMC-81)), it should sync:
+When smartcloud's sync manages Nx release configuration (SMC-81), it should sync:
 
 - `nx.json`'s `release.changelog` (both changelog settings and the renderer path) and `release.conventionalCommits`, in a managed block, leaving `release.groups` local, since each repository lists its own published projects;
 - the changelog renderer, as `tools/release/changelog-renderer.ts`;

@@ -1,5 +1,6 @@
 # Changelog
 
+- 2026-12-01: HOUSERULES-7 `references/agent-git.md`: work is tracked in one Plane project per repository; the Chat SDK house channels in `references/ai.md` and `references/vercel.md` are Discord, GitHub, Twilio and the web.
 - 2026-11-28: EVE-332 `references/agent-git.md`: a maintainer's own PR is certified by `Accountable human` alone under AI-03.
 - 2026-11-27: RES-74 separates ignored local navigation from automation-owned tracked snapshots; daily main signed PRs retain normal protections and the commit guard rejects manual generated output.
 - 2026-11-20: Align `references/agent-git.md` with AI-03's author-matched provenance and separate human PR certification.
@@ -24,7 +25,7 @@ belongs in a reference file and the line points at it.
 
 ## 2026-09-26
 
-- Added one PostHog project per product to `references/telemetry.md`, and one GitHub-linked Linear team per product, with projects, to `references/agent-git.md`.
+- Added one PostHog project per product to `references/telemetry.md`, and one tracker team per product, with projects, to `references/agent-git.md`.
 - Replaced release-please with Nx release for Nx workspaces in `references/ci.md`.
 
 - Replaced Graphiti with the agent knowledge split in `references/docs.md`: Graphify for code (committed per repository, private Cloud workspace across repos), Cognee for memory. Added companion `graphify`.
