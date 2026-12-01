@@ -13,7 +13,7 @@ The caller refers to the reusable workflow at `@main`, so a fix here reaches eve
 | [`house-dependency-review.yml`](#dependency-review) | `dependency-review.yml` | Blocks vulnerable or disallowed new dependencies | No, unless the repository adds it |
 | [`house-scorecard.yml`](#scorecard) | `scorecard.yml` | Scores supply-chain security practices | No |
 | [`house-workflow-lint.yml`](#workflow-lint) | `workflow-lint.yml` | Lints and audits the workflows | No, unless the repository adds it |
-| [`house-graphify.yml`](#graphify) | `graphify-snapshot.yml` | Daily main navigation publication | No |
+| [`house-graphify.yml`](#graphify) | `graphify-snapshot.yml` | Daily main navigation artifact | No |
 | a release workflow you write | [`attest.yml`](#attest) | Signs what a release ships | n/a |
 
 Because the smartcloud check waits for every other check on a pull request ([the aggregate check](preset.md#required)), a failing workflow above still blocks the merge even when it is not required by name.
@@ -201,11 +201,11 @@ The queue contract uses read-only checkout, without dependency installation. `no
 
 ## <a id="graphify"></a>Graphify
 
-The migrated caller generates navigation daily at 04:23 UTC and on manual dispatch from main, never on a PR event. It calls `graphify-snapshot.yml`, captures the event SHA, uses local parsers, and retains revision-labelled graph/provenance artifacts for seven days. After generation, the repository-scoped App token creates a signed PR changing only `graphify-snapshot/graph.json` and `graphify-snapshot/provenance.json`. The dedicated automation branch is `house/graphify-navigation`; required checks and reviews remain, with no direct-main push or automatic merge. The workflow token stays read-only.
+The migrated caller generates navigation daily at 04:23 UTC and on manual dispatch from main, never on a PR event. It calls `graphify-snapshot.yml`, captures the event SHA, uses local parsers, and retains revision-labelled graph/provenance artifacts for seven days. That artifact is the only publication: the job is read-only, holds no App token, and never commits, pushes or opens a pull request. The caller follows `graphify-snapshot.yml@main` like the other credential-free house callers.
 
-See [local navigation and migration](graphify.md) for hook composition, the generated-output commit guard, cache preservation and branch migration. Local regeneration writes ignored output, never the tracked snapshot. Failures remain visible in Actions; a snapshot is not evidence that a PR passes architecture checks.
+See [local navigation and migration](graphify.md) for hook composition, the generated-output commit guard, cache preservation and branch migration. Local regeneration writes ignored output; no graph file is tracked. Failures remain visible in Actions; a snapshot is not evidence that a PR passes architecture checks.
 
-The initial rollout is restricted to Eventiva and the house repository. `graphify.yml` remains the legacy reusable entry point for other callers until their owners approve migration; this work does not merge their house-sync proposals. Do not remove shared bot secrets that those callers or other workflows still use.
+The rollout is restricted to Eventiva and the house repository; other repositories that receive the caller skip the job. The legacy `graphify.yml`, which opened `chore(graphify): refresh the code graph` pull requests, is removed: no repository calls it.
 
 ## <a id="release"></a>Release
 

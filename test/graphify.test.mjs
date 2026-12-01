@@ -169,24 +169,23 @@ nodes = [{'id': str(p.relative_to(root)), 'text': p.read_text()} for p in sorted
   }
 })
 
-test('snapshot caller has only daily/manual triggers and narrowly scoped signed publication', () => {
+test('snapshot caller has only daily/manual triggers and publishes an artifact, never a pull request', () => {
   const caller = readFileSync(join(templates, '.github/workflows/house-graphify.yml'), 'utf8')
   const publisher = readFileSync(join(templates, '../.github/workflows/graphify-snapshot.yml'), 'utf8')
   const triggers = caller.slice(caller.indexOf('\non:'), caller.indexOf('\npermissions:'))
   assert.match(triggers, /schedule:[\s\S]*cron: '23 4 \* \* \*'/)
   assert.match(triggers, /workflow_dispatch:/)
   assert.doesNotMatch(triggers, /pull_request|push:|merge_group/)
+  // The caller hands over no credential, so the publisher cannot push or open a pull request.
+  assert.doesNotMatch(caller, /secrets|app-id|private-key/)
   assert.match(publisher, /github.event_name == 'schedule'.*github.event_name == 'workflow_dispatch'/)
   assert.match(publisher, /github.ref == 'refs\/heads\/main'/)
   assert.match(publisher, /ref: main\n\s+fetch-depth: 0/)
   assert.match(publisher, /SOURCE_SHA: \$\{\{ github.sha \}\}/)
   assert.match(publisher, /git merge-base --is-ancestor "\$SOURCE_SHA" origin\/main\n\s+git checkout -B main "\$SOURCE_SHA"/)
+  assert.match(publisher, /test -z "\$\(git status --porcelain\)"/)
   assert.match(publisher, /name: graphify-\$\{\{ github.sha \}\}-\$\{\{ github.run_id \}\}-\$\{\{ github.run_attempt \}\}/)
   assert.match(publisher, /retention-days: 7/)
-  assert.match(publisher, /sign-commits: true/)
-  assert.match(publisher, /branch: house\/graphify-navigation/)
-  assert.match(publisher, /commit-message: \$\{\{ inputs.publication-message \}\}/)
-  assert.match(publisher, /node tools\/dev\/commit-check.mjs --message "\$GRAPHIFY_PUBLICATION_MESSAGE"/)
-  assert.match(publisher, /add-paths: \|\n\s+graphify-snapshot\/graph.json\n\s+graphify-snapshot\/provenance.json/)
-  assert.doesNotMatch(publisher, /git push|gh pr merge|signoff: true|continue-on-error|secrets\.token|token: \$\{\{ github.token/)
+  assert.deepEqual([...publisher.matchAll(/^\s+contents: (\w+)$/gm)].map((m) => m[1]), ['read'])
+  assert.doesNotMatch(publisher, /create-pull-request|create-github-app-token|pull-requests:|git (?:add|commit|push)|gh pr|secrets\.|graphify-snapshot\//)
 })
