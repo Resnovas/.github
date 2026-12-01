@@ -1,8 +1,8 @@
 {
-  "source_sha": "1a0ff3810833b2e4284a424eb228f853dc63707d",
-  "generator_version": "0.9.122",
-  "fingerprint": "209946727f2dfa5b38943453de86593ef489240582bde6dd657626e01d56d3cb",
+  "source_sha": "6cc6c969a8fad7597815449f0820bce5ffc6cd00",
+  "generator_version": "0.9.124",
+  "fingerprint": "4e19027340d4964cc66c0469e9797c7ef9a9cf72f735fb59d1f4dd15d5ba4ae9",
   "configuration_sha256": "60e50d3c73dc9a35cedc797c7de678fc150f5ff2452f0e0583753e0ec35d3c3d",
-  "generated_at": "2026-11-28T13:15:50Z",
+  "generated_at": "2026-12-01T22:51:37Z",
   "mode": "code-only"
 }
