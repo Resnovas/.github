@@ -61,7 +61,7 @@ Each is described in full in [Workflows](workflows.md).
 | `.github/workflows/house-dependency-review.yml` | Extendable | Blocks new dependencies with serious known vulnerabilities or disallowed licences. |
 | `.github/workflows/house-scorecard.yml` | Extendable | OpenSSF Scorecard. |
 | `.github/workflows/house-workflow-lint.yml` | Extendable | actionlint and zizmor on the workflows. |
-| `.github/workflows/house-graphify.yml` | Extendable | Daily main automation proposes signed navigation snapshot PRs and retains revision-labelled artifacts for migrated callers. |
+| `.github/workflows/house-graphify.yml` | Extendable | Daily or manual main navigation build, kept as an Actions artifact. No commits or pull requests. |
 
 In a workflow you add your own jobs after `house:local`, indented under `jobs:`. A job may not reuse a synced job's name.
 
@@ -118,7 +118,7 @@ They only call three package scripts every repository has (`setup`, `check` and 
 | `tools/dev/surfaces.mjs` | Whole file | You, and `setup` and `check` | `sync` writes the prompts to `.claude/commands` and `.cursor/commands`, the skills to `.claude/skills`, and the MCP servers to `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json` and a block in `.codex/config.toml`. `check` fails when they are out of date. `install` registers the actions in Orca and OpenChamber, which keep them in per-user settings, and installs the commit hook; outside CI, `check` fails while the hook is missing, and everywhere it fails while a project with a `package.json` lacks `scripts/agent-setup` or `AGENT-SETUP.md`. |
 | `tools/dev/externals.mjs` | Whole file | `setup`, `check` | Fetches and checks [externals](externals.md) submodules. |
 | `tools/dev/open.mjs` | Whole file | The tasks | Opens a file in the default browser on any platform. |
-| `tools/dev/commit-check.mjs` | Whole file | git, as the `commit-msg` hook that `setup` installs | Checks conventional subjects, author-matched sign-off/provenance, AI model credit, task references and added-text/source rules. Rejects generated graph content outside the daily main automation contract; source/config commits and legacy output removals pass. Emergency/message-only switches never skip the graph guard. Local context is not authentication; normal GitHub checks and protections remain required. |
+| `tools/dev/commit-check.mjs` | Whole file | git, as the `commit-msg` hook that `setup` installs | Checks conventional subjects, author-matched sign-off/provenance, AI model credit, task references and added-text/source rules. Rejects any added or changed graph file, `graphify-snapshot/` included; source/config commits and removals of formerly tracked output pass. Emergency/message-only switches never skip the graph guard. Local context is not authentication; normal GitHub checks and protections remain required. |
 
 JSON files here are JSON with comments, so their markers are `//` lines, and a local entry may not reuse a synced `label`, `name` or `id`.
 
@@ -197,7 +197,7 @@ Partial owner: [EVE-261](https://linear.app/resnovas/issue/EVE-261) / [Eventiva#
 
 ## <a id="graphify"></a>Code graph (Graphify)
 
-A [Graphify](https://github.com/Graphify-Labs/graphify) graph of the code is ignored in `graphify-out/graph.json`; only daily main automation updates the separate tracked snapshot through a signed PR. See [migration and local lifecycle](graphify.md).
+A [Graphify](https://github.com/Graphify-Labs/graphify) graph of the code is ignored in `graphify-out/graph.json`; daily main automation publishes the shared copy as an Actions artifact and commits nothing. See [migration and local lifecycle](graphify.md).
 Building it uses local parsers only: no model, no network, no cost.
 
 | File | Kind | What it is |

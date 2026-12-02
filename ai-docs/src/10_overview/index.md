@@ -16,7 +16,7 @@ has none of its own.
 | `house.yml` | Values the placeholders resolve to when this repository renders its own root. | Yes, for a house default. |
 | root files, `.github/` (except the reusable workflows), `tools/`, `ai-docs/src/05_house-standards` | Rendered copies of `templates/`. | Never by hand: render them. |
 | `smartcloud/house.yml` | The locked smartcloud preset every repository extends. | Yes. |
-| `.github/workflows/{attest,codeql,dependency-review,graphify,scorecard,workflow-lint}.yml` | Reusable workflows other repositories call. | Yes. |
+| `.github/workflows/{attest,codeql,dependency-review,graphify-snapshot,scorecard,workflow-lint}.yml` | Reusable workflows other repositories call. | Yes. |
 | `.github/workflows/ci.yml` | This repository's own CI. | Yes. |
 | `scripts/render.mjs`, `scripts/lib/` | The dependency-free renderer. | Yes, with tests. |
 | `test/` | `node:test` tests for the renderer, managed blocks, workflows and synced tools. | Yes. |

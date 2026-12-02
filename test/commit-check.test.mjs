@@ -341,10 +341,6 @@ test('installed commit hook rejects generated output while preserving migration,
   git('config', 'commit.gpgsign', 'false')
   write('tools/dev/commit-check.mjs', readFileSync(script, 'utf8'))
   write('tools/dev/commit-check-linear-prefix.txt', 'none\n')
-  const caller = readFileSync(new URL('../templates/.github/workflows/house-graphify.yml', import.meta.url), 'utf8')
-  write('.github/workflows/house-graphify.yml', caller)
-  const permitted = /^      publication-message: '([^'\r\n]+)'$/m.exec(caller)?.[1]
-  assert.ok(permitted)
   write('.gitignore', 'graphify-out/*\n!graphify-out/.gitignore\n!graphify-out/.gitattributes\n')
   write('graphify-out/graph.json', '{}')
   git('add', '.')
@@ -375,6 +371,7 @@ test('installed commit hook rejects generated output while preserving migration,
     git('reset', '-q', '--', file)
     rmSync(join(repo, file))
   }
+  // Scheduled main automation publishes an artifact, so even its full context cannot commit a snapshot.
   write('graphify-snapshot/graph.json', '{"fixture":true}')
   write('graphify-snapshot/provenance.json', '{}')
   git('add', 'graphify-snapshot')
@@ -386,21 +383,17 @@ test('installed commit hook rejects generated output while preserving migration,
     GITHUB_WORKFLOW_REF: `${event.repository.full_name}/.github/workflows/house-graphify.yml@refs/heads/main`,
     GITHUB_SHA: git('rev-parse', 'HEAD'),
   }
-  // Even copied workflow context and its configured message cannot authorize a feature/fix branch.
-  assert.equal(commit(permitted, automation).status, 1)
-  git('switch', '-qc', 'fix/guard-proof')
-  assert.equal(commit(permitted, automation).status, 1)
-  git('switch', '-q', 'main')
-  assert.equal(commit(permitted).status, 1)
-  for (const overrides of [{ GITHUB_EVENT_NAME: 'pull_request' }, { GITHUB_REF: 'refs/heads/feature/other' }, { GITHUB_WORKFLOW_REF: 'other' }, { GITHUB_SHA: '0'.repeat(40) }]) {
-    assert.equal(commit(permitted, { ...automation, ...overrides }).status, 1)
+  const publication = 'chore(graphify): publish scheduled navigation snapshot'
+  for (const message of [publication, normal]) {
+    const result = commit(message, automation)
+    assert.equal(result.status, 1)
+    assert.match(result.stderr, /never committed.*workflow artifact/)
   }
-  assert.equal(commit(`${permitted}\nextra`, automation).status, 1)
-  write('source.txt', 'mixed source is not an automation snapshot')
-  git('add', 'source.txt')
-  assert.equal(commit(permitted, automation).status, 1)
-  git('restore', '--staged', '--worktree', 'source.txt')
-  assert.equal(commit(permitted, automation).status, 0)
+  // A formerly tracked snapshot (committed under the retired publisher) can still be removed.
+  assert.equal(commit(normal, { HOUSE_SKIP_COMMIT_CHECK: '1' }).status, 1)
+  git('commit', '-qm', 'fixture: legacy tracked snapshot', '--no-verify')
+  git('rm', '-q', '-r', 'graphify-snapshot')
+  assert.equal(commit(normal).status, 0)
   git('switch', '-qc', 'feature/source-only')
   write('source.txt', 'ordinary commit after automation')
   git('add', 'source.txt')

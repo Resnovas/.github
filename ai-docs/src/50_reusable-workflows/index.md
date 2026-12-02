@@ -10,7 +10,7 @@ so a change here reaches every repository on its next run.
 | `dependency-review.yml` | `house-dependency-review.yml` | pull_request, merge_group | none |
 | `scorecard.yml` | `house-scorecard.yml` | push to main, branch_protection_rule, weekly, manual | none |
 | `workflow-lint.yml` | `house-workflow-lint.yml` | pull_request, merge_group, push to main | none |
-| `graphify-snapshot.yml` | migrated `house-graphify.yml` | daily, manual main only | workflow-configured publication contract and existing App credentials; signed snapshot PR, normal checks, seven-day revision-labelled artifact |
+| `graphify-snapshot.yml` | `house-graphify.yml` | daily, manual main only | read-only; seven-day revision-labelled artifact; no commit, pull request or App token |
 | `attest.yml` | none: a release workflow calls it | workflow_call only | inputs `artifact`, `subject-path` (required), `sbom-path`, `release`, `release-assets` |
 
 `smartcloud.yml` and `smartcloud-review.yml` are synced workflows, not
@@ -74,10 +74,9 @@ The synced callers also pass actionlint and zizmor (`.github/zizmor.yml` lets
 `env:`, and `actions/checkout` sets `persist-credentials: false` unless a later
 step pushes.
 
-Graphify's migrated caller runs only daily/manual main publication, initially
-in Eventiva and the house repository. No PR generation, publishing, freshness
-gate or graph commits. `graphify.yml` remains unchanged for legacy callers;
-do not silently migrate other repositories. `docs/graphify.md` owns local
+Graphify's caller runs only a daily/manual main artifact build, in Eventiva and
+the house repository. No PR generation, publishing, freshness gate or graph
+commits; the legacy `graphify.yml` refresh workflow is removed. `docs/graphify.md` owns local
 lifecycle, semantic cache preservation and in-flight branch migration.
 
 CodeQL's `languages` job unions the repository's GitHub languages (default
