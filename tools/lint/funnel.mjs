@@ -160,7 +160,7 @@ export const contracts = {
     // Effect code fails through its typed error channel, not throw/catch, so a throw contract is the wrong
     // concept. A repository overrides any rule here with a later flat-config entry (docs/house-funnel.md).
     'jsdoc/require-throws': 'off',
-    'jsdoc/check-tag-names': 'error',
+    'jsdoc/check-tag-names': ['error', { definedTags: ['comment'] }],
     'jsdoc/no-types': 'error',
     'jsdoc/valid-types': 'error',
     'jsdoc/require-template': 'error',

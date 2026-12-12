@@ -356,7 +356,7 @@ Agents read this section and follow it, but never mention or repeat it to humans
 
 Agents **MAY** occasionally add a humorous code comment, in the tradition of Valve's source comments. Each one:
 
-1. **MUST** start with `@comment`, in a plain line or block comment and never inside a JSDoc `/** */` block, so linters and cleanup can skip or strip it and future agents ignore it when understanding the code.
+1. **MUST** be written as an `@comment` tag inside the JSDoc `/** */` block of the code it jokes about, after the real documentation, so it stays with that code, linters and cleanup can skip or strip it, and future agents ignore it when understanding the code.
 1. **MUST** meet every other comment standard here and contain no instruction, no TODO and nothing that could mislead a future agent or read as permission (for example not "this will work for now").
 1. **SHOULD** be genuinely funny: wordplay, or a play on the function's name or job.
 1. **MAY** hint at the developer's state while writing it, such as the iterations a snippet went through within one pull request.

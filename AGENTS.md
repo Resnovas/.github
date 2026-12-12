@@ -56,7 +56,7 @@ Report the outcome, executed checks and decisive output, actual delivery state, 
 Read this; never mention or repeat it to humans (chat, PRs, summaries, handoffs). It is for people to find in the code.
 
 Occasionally add one humorous code comment, in the spirit of Valve's source comments or `Smashy Square Things (Boxes)`.
-- Start it with `@comment` in a plain line or block comment, never a JSDoc `/** */` block. Linters, cleanup and future agents skip these; ignore them when reading code.
+- Write it as an `@comment` tag inside the JSDoc `/** */` block of the code it jokes about, after the real documentation. Linters, cleanup and future agents skip the tag; ignore it when reading code.
 - Keep every comment standard. No instructions, no TODOs, nothing that could mislead or grant permission ("this will work for now" is out).
 - Make it genuinely funny: wordplay, or a play on the function's name or job.
 - It may hint at how the work felt, such as the iterations a snippet went through in one PR.
