@@ -195,6 +195,9 @@ test('JSDoc rejects name restatements and missing contracts while accepting purp
     assert.ok(lintContract(`${canonical}\n\n${rejected}`).some((item) => item.ruleId === ruleId(rule)), `${rule}: a canonical header must not exempt the declaration`)
     assert.deepEqual(lintContract(`${canonical}\n\n${accepted}`), [], `${rule}: a canonical header must not add findings`)
   }
+  // The humour `@comment` tag lives inside the JSDoc block (AGENTS.md), so it is defined; unknown tags still fail.
+  assert.deepEqual(lintContract(documented(purpose, `${tags}\n@comment Smashy square things.`, callable)), [])
+  assert.ok(lintContract(documented(purpose, `${tags}\n@unknownTag`, callable)).some((item) => item.ruleId === 'jsdoc/check-tag-names'))
   // A removed rule must not silently leave its fixture behind, nor may a new rule go unexercised.
   assert.deepEqual(cases.map(([rule]) => ruleId(rule)).sort(), Object.entries(contracts.rules).filter(([, value]) => value !== 'off').map(([name]) => name).sort())
 
