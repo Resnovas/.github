@@ -437,7 +437,9 @@ test('the funnel workflow preserves static-first gates and reviewed seven-day pu
 
 test('checkout and smartcloud initialize Git with the repository default branch', () => {
   for (const directory of directories) {
-    for (const name of ['smartcloud', 'house-funnel', 'house-release-preview', 'house-workflow-lint']) {
+    const names = ['smartcloud', 'house-funnel', 'house-release-preview', 'house-workflow-lint']
+    if (directory === '.github/workflows') names.push('workflow-lint')
+    for (const name of names) {
       const path = join(directory, name + '.yml')
       const { lines } = workflows.find((workflow) => workflow.path === path)
       const start = lines.indexOf('env:')
