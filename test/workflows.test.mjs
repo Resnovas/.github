@@ -434,3 +434,22 @@ test('the funnel workflow preserves static-first gates and reviewed seven-day pu
   const ci = workflows.find(({ path }) => path === join('.github/workflows', 'ci.yml'))
   assert.match(jobs(ci).find((candidate) => candidate.name === 'test').lines.join('\n'), /needs: rendered/)
 })
+
+test('house workflows fail Node deprecations and initialize Git with the repository default branch', () => {
+  for (const directory of directories) {
+    const names = ['smartcloud', 'house-funnel', 'house-release-preview', 'house-workflow-lint']
+    if (directory === '.github/workflows') names.push('workflow-lint')
+    for (const name of names) {
+      const path = join(directory, name + '.yml')
+      const { lines } = workflows.find((workflow) => workflow.path === path)
+      const start = lines.indexOf('env:')
+      assert.ok(start >= 0 && start < lines.indexOf('jobs:'), path)
+      assert.deepEqual(lines.slice(start + 1, start + 5), [
+        '  NODE_OPTIONS: --throw-deprecation',
+        "  GIT_CONFIG_COUNT: '1'",
+        '  GIT_CONFIG_KEY_0: init.defaultBranch',
+        "  GIT_CONFIG_VALUE_0: ${{ github.event.repository.default_branch || 'main' }}",
+      ], path)
+    }
+  }
+})
