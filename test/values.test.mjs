@@ -34,9 +34,11 @@ const templates = join(root, 'templates')
 const house = loadValues(join(root, 'house.yml'))
 const preset = readFileSync(join(root, 'smartcloud', 'house-base.yml'), 'utf8').split('\n')
 
-// Root-only keys: smartcloud sets REPOSITORY itself, and sync.exclude is the
-// preset's equivalent of HOUSE_EXCLUDE.
-const ROOT_ONLY = new Set(['REPOSITORY', 'HOUSE_EXCLUDE'])
+// Root-only keys: smartcloud sets REPOSITORY itself, sync.exclude is the
+// preset's equivalent of HOUSE_EXCLUDE, and AGENT_IDENTITY is optional and per
+// repository (a preset value would apply to every repository), so only this
+// repository sets it, in house.yml.
+const ROOT_ONLY = new Set(['REPOSITORY', 'HOUSE_EXCLUDE', 'AGENT_IDENTITY'])
 
 // Organisation keys: the preset leaves them unset, because a value it sets is
 // locked, and a repository of another organisation names its own owner. The
@@ -171,6 +173,29 @@ test('project type and environments are per repository: defaults when unset, the
     governance({ ...house, PROJECT_TYPE: 'library', ENVIRONMENTS: 'Release' }),
     /ships as `library`, with the environments `Release`/,
   )
+})
+
+test('agent identity is opt-in per repository: none by default for synced repositories, the value when set', () => {
+  assert.equal(house.AGENT_IDENTITY, 'ResnovasLtd')
+  assert.ok(!('AGENT_IDENTITY' in syncValues()), 'sync.values would apply one machine user to every repository')
+  const text = (values, path) => renderAll(templates, values).find((file) => file.path.replaceAll('\\', '/') === path).content
+  const synced = { ...syncValues(), REPOSITORY: 'ClimbGroup/example' }
+  assert.match(text(synced, 'AGENTS.md'), /agent machine user is `none` \(`none` means none is configured\)/)
+  assert.doesNotMatch(text(synced, 'AGENTS.md'), /machine user is `ResnovasLtd`/)
+  assert.match(text(synced, 'AI_POLICY.md'), /In this repository it is `none`\./)
+  assert.match(text(house, 'AI_POLICY.md'), /In this repository it is `ResnovasLtd`\./)
+  assert.match(text({ ...synced, AGENT_IDENTITY: 'EventivaLtd' }, 'AGENTS.md'), /machine user is `EventivaLtd`/)
+})
+
+test('AI-03 keeps one identity rule: the platform limit is general, carries the PR callout and names no key or token value', () => {
+  const policy = renderAll(templates, house).find((file) => file.path === 'AI_POLICY.md').content
+  assert.match(policy, /Platforms that cannot use an agent identity/)
+  assert.match(policy, /which platform made the change/)
+  assert.match(policy, /GitHub still treats these PRs as the human's own, so they cannot formally approve them/)
+  assert.match(policy, /MUST NOT\*\* open a pull request from a human's account/)
+  const template = renderAll(templates, house).find((file) => file.path.replaceAll('\\', '/') === '.github/PULL_REQUEST_TEMPLATE.md').content
+  assert.match(template, /Platform identity callout \(AI-03\)/)
+  assert.doesNotMatch(policy, /github_pat_|-----BEGIN|ssh-ed25519 AAAA/)
 })
 
 test('organisation values default to the house values and a repository can set its own', () => {

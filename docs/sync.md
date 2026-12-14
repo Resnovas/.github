@@ -158,6 +158,7 @@ This repository renders its own root from [`house.yml`](../house.yml) instead, b
 | `MAINTAINERS` | The maintainers named in `GOVERNANCE.md`, `CONTRIBUTING.md` and the comment in `.github/smartcloud.yml`. GitHub logins, comma separated. | `TGTGamer` |
 | `TRUSTED_BOTS` | The automation accounts named as exempt in `GOVERNANCE.md`, `DCO.md`, `AI_POLICY.md`, `APPROVAL_POLICY.md` and `CONTRIBUTING.md`. Comma separated. | `dependabot[bot], renovate[bot], github-actions[bot], resnovas-smartcloud[bot]` |
 | `CODE_SCANNING_GATE` | Whether `GOVERNANCE.md` says merges are blocked on CodeQL findings. `true` or `false`. | `true` |
+| `AGENT_IDENTITY` | The agent machine user the repository opts in to, named in `AI_POLICY.md`, `AGENTS.md` and the agent skills (see [the agent identity guide](agent-identity.md)). Optional and per repository: set it only in the repository's own `.github/smartcloud.yml`. | `none` (this repository: `ResnovasLtd`) |
 | `HOUSE_PRESET` | The preset file the synced `.github/smartcloud.yml` extends. Per repository (default shown); set it only for an approved exception (see [The base preset](preset.md#base)). | `house.yml` |
 
 A value the preset sets is fixed, so a repository cannot change it. The organisation values (`ORG_NAME`, `LEGAL_HOLDER`, `PACKAGE_SCOPE`, `CONDUCT_CONTACT` and `SPONSORS`) are not in the preset: the templates write them with the Resnovas value as the default (`{{ORG_NAME:-Resnovas}}`), so a repository of another organisation names its own owner in its `.github/smartcloud.yml`, after the `house:local` line:
@@ -207,7 +208,7 @@ See [What a repository adds](preset.md#unset) for what each project type creates
 
 ### <a id="values-root"></a>This repository's own values
 
-`house.yml` holds the same keys and values as `sync.values`, plus two for this repository alone: `REPOSITORY` (`Resnovas/.github`), and `HOUSE_EXCLUDE`, the renderer's equivalent of `sync.exclude`.
+`house.yml` holds the same keys and values as `sync.values`, plus three for this repository alone: `REPOSITORY` (`Resnovas/.github`), `HOUSE_EXCLUDE`, the renderer's equivalent of `sync.exclude`, and `AGENT_IDENTITY` (`ResnovasLtd`), which other repositories leave at its default `none` or set for themselves in `.github/smartcloud.yml`.
 The same test fails if `house.yml` and `sync.values` differ in any other key.
 
 ## <a id="preview"></a>Seeing what a repository will get
