@@ -18,6 +18,7 @@ The tool is synced from `Resnovas/.github` `templates/tools/skills-audit/` into 
 | Check the skills staged for commit (the pre-commit hook runs this) | `node tools/skills-audit/skills-audit.mjs check --staged` |
 | Settle a placement Drex was unsure of | `node tools/skills-audit/skills-audit.mjs decide <skill folder> <location> --reason "..."` |
 | Skip the Drex review | add `--no-drex` |
+| List every distinct skill this computer can load, plus the house's, to sort through | `node tools/skills-audit/skills-audit.mjs list` (`--csv` adds an empty `decision` column) |
 
 Options: `--since <days>` sets the usage window (default 90). `--budget <chars>` sets the total description budget per platform (default 15000, an assumption: set it to each platform's documented cap when you know it).
 
@@ -39,7 +40,7 @@ The tool checks every skill against this and reports each problem as `file:line:
 | `outside-global` | error | A skill on this computer is outside `~/.agents/skills`. `--collapse` moves it there and links it back, or archives the copy and links it to the existing one. If the copies differ, the message says to compare them first. |
 | `dangling-link` | error | A link points nowhere. `--collapse` removes it. |
 | `not-a-skill` | warning | A folder in `~/.agents/skills` has no `SKILL.md`, so agents ignore it. Move it out. |
-| `plugin-skill` | warning | A plugin's skills sit outside the three locations. Uninstall the plugin, or adopt the skill in one of the three locations. |
+| `plugin-skill` | warning | One per plugin: its skills sit outside the three locations. Uninstall the plugin, or adopt the skills you use in one of the three locations. |
 | `host-only`, `host-drift` | error | A repository's host folder has a skill that has no `.agents/skills` source, or differs from its source. Edit the source and run `node tools/dev/surfaces.mjs sync`. |
 | `preference-skill` | error | A house skill has the same name as a `coding-preferences` reference. Fold it into that reference. |
 | `wrong-place` | error | Drex, or the agent it escalated to, places the skill somewhere else: another location, a `coding-preferences` reference, or nowhere (archive it). |
@@ -58,7 +59,8 @@ Every skill must be invokable by the agent and must say when to trigger it. The 
 
 | Rule | Meaning |
 | --- | --- |
-| `description-missing`, `description-length` | No description, or more than 1024 characters. |
+| `description-missing`, `description-length` | No description, or longer than 120 characters (`--max-description` changes it). Agents load every description on every turn, so it says only what the skill does and when to trigger it; detail goes in the body. |
+| `front-matter`, `front-matter-key` | `SKILL.md` has no `---` front matter block (error), or a key agents do not read (warning). |
 | `description-trigger` | Nothing says when to trigger the skill. |
 | `description-trigger-vague` | The trigger names nothing concrete, such as `Use when needed.` |
 | `description-person` | The description starts in the first or second person. Write it in the third person. |
@@ -88,7 +90,7 @@ The text lint can tell whether a description names a trigger. Whether a skill is
 
 ## What it scans
 
-- **Machine mode** looks in `~/.agents/skills`, `~/.config/agents/skills`, `~/.config/amp/skills`, `~/.claude/skills`, `~/.codex/skills`, `~/.gemini/config/skills`, `~/.cursor/skills` and the skills of installed Claude Code plugins (from `~/.claude/plugins/installed_plugins.json`). It reads the user-level rule files `~/.claude/CLAUDE.md`, `~/.agents/AGENTS.md`, `~/.codex/AGENTS.md`, `~/.config/amp/AGENTS.md` and `~/.gemini/GEMINI.md`.
+- **Machine mode** looks in `~/.agents/skills`, `~/.config/agents/skills`, `~/.config/amp/skills`, `~/.claude/skills`, `~/.codex/skills`, `~/.gemini/config/skills`, `~/.cursor/skills`, `~/.config/opencode/skills` and `~/.copilot/skills`, and in plugins: Claude Code's installed plugins, the newest generation (`<id>~gN`) of each plugin synced from claude.ai (`~/.claude/plugins/synced`), the newest cached version of each Codex and Cursor plugin (Codex plugins not enabled in `~/.codex/config.toml` are marked), and Antigravity's built-in skills. Plugin skills may be nested in category folders. Marketplace clones, staging and trash folders are not loaded by any agent, so they are skipped. It reads the user-level rule files `~/.claude/CLAUDE.md`, `~/.agents/AGENTS.md`, `~/.codex/AGENTS.md`, `~/.config/amp/AGENTS.md` and `~/.gemini/GEMINI.md`.
 - **Repo mode** looks in `.agents/skills`, `.claude/skills`, `.cursor/skills` and `.opencode/skills`, and reads the root `AGENTS.md` and `CLAUDE.md`.
 - Only `<root>/<name>/SKILL.md` counts. Agents load nothing deeper, so the audit skips nested catalogues such as `~/.agents/skills/upstream/`.
 - `--personal-only` drops plugin skills and any skill named in `~/.agents/.skill-lock.json` or `~/.agents/skills-lock.json`.

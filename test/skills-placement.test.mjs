@@ -108,7 +108,7 @@ test('on this computer only machine-unique skills stay, all in ~/.agents/skills'
     'outside-global:bad/SKILL.md',
     'outside-global:climb-voice/SKILL.md',
     'outside-global:climb-voice/SKILL.md',
-    'plugin-skill:helper/SKILL.md',
+    'plugin-skill:tool/1',
   ])
   const messages = problems.filter((problem) => problem.rule === 'outside-global').map((problem) => problem.message)
   assert.equal(messages.filter((message) => message.includes('compare them first')).length, 1)
@@ -126,7 +126,7 @@ test('on this computer only machine-unique skills stay, all in ~/.agents/skills'
 
   const after = discoverSkills(skillRoots({ mode: 'machine', home, cwd: home }))
   const left = placementProblems({ mode: 'machine', home, cwd: home, skills: after, house: houseSkills(house()), uses: undefined })
-  assert.deepEqual(rules(left), ['description-trigger:bad/SKILL.md', 'not-a-skill:skills/upstream-catalog', 'plugin-skill:helper/SKILL.md'])
+  assert.deepEqual(rules(left), ['description-trigger:bad/SKILL.md', 'not-a-skill:skills/upstream-catalog', 'plugin-skill:tool/1'])
   assert.deepEqual(collapsePlan(left, { home, date: '2026-12-17' }), [])
 })
 

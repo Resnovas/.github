@@ -9,20 +9,22 @@ import { dirname, join, resolve, sep } from 'node:path'
 import { createInterface } from 'node:readline/promises'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
-import { applyArchive, archivePlan, audit, DEFAULT_BUDGET, display, formatReport, logUsage } from './lib/audit.mjs'
+import { applyArchive, archivePlan, audit, DEFAULT_BUDGET, display, formatInventory, formatReport, inventory, logUsage } from './lib/audit.mjs'
 import { decide, LOCATIONS, reviewPlacement, runProgram } from './lib/drex.mjs'
-import { applyCollapse, collapsePlan, formatProblems, houseList, houseSkills } from './lib/placement.mjs'
+import { applyCollapse, collapsePlan, formatProblems, houseList, houseSkills, MAX_DESCRIPTION } from './lib/placement.mjs'
 
 const usage = `Usage:
   node tools/skills-audit/skills-audit.mjs [lint] [--repo <dir>] [--personal-only] [--since <days>] [--budget <chars>] [--json] [--no-drex] [--collapse | --archive] [--yes]
   node tools/skills-audit/skills-audit.mjs check [--staged] [--repo <dir>]   (the pre-commit check)
   node tools/skills-audit/skills-audit.mjs decide <skill folder> <${Object.keys(LOCATIONS).join('|')}> --reason <text> [--repo <dir>]
+  node tools/skills-audit/skills-audit.mjs list [--csv] [--max-description <chars>]   (every distinct skill this computer can load, plus the house's)
   node tools/skills-audit/skills-audit.mjs house-list [--write]
   node tools/skills-audit/skills-audit.mjs log-usage   (Claude Code PostToolUse hook; reads the event on stdin)
 
 Without --repo it audits this computer's skill folders and user-level rule files.
 lint prints only placement and description problems, like a linter. Any error exits 1.
 Drex reviews where each new or changed skill belongs; --no-drex skips it.
+Descriptions may be at most --max-description characters (default 120), because agents load them every turn.
 check lints this repository's skills (with --staged, only those staged for commit).
 decide settles a placement Drex was unsure of, and teaches Drex the answer.
 --collapse fixes placement on this computer: house skills are archived, and skills
@@ -51,7 +53,7 @@ const { values, positionals } = parseArgs({
     repo: { type: 'string' }, 'personal-only': { type: 'boolean' }, since: { type: 'string', default: '90' },
     budget: { type: 'string', default: String(DEFAULT_BUDGET) }, json: { type: 'boolean' }, archive: { type: 'boolean' }, collapse: { type: 'boolean' },
     yes: { type: 'boolean' }, help: { type: 'boolean' }, drex: { type: 'boolean', default: true }, staged: { type: 'boolean' }, reason: { type: 'string' },
-    write: { type: 'boolean' },
+    write: { type: 'boolean' }, csv: { type: 'boolean' }, 'max-description': { type: 'string', default: String(MAX_DESCRIPTION) },
   },
 })
 if (values.help) {
@@ -61,14 +63,20 @@ if (values.help) {
 const command = positionals[0] ?? 'report'
 const sinceDays = Number(values.since)
 const budget = Number(values.budget)
-const arity = { report: 0, lint: 1, check: 1, decide: 3, 'house-list': 1 }
-if (!(sinceDays > 0) || !(budget > 0) || arity[command] !== positionals.length || (values.archive && values.collapse) || (command === 'decide' && !values.reason)) {
+const maxDescription = Number(values['max-description'])
+const arity = { report: 0, lint: 1, check: 1, decide: 3, 'house-list': 1, list: 1 }
+if (!(sinceDays > 0) || !(budget > 0) || !(maxDescription > 0) || arity[command] !== positionals.length || (values.archive && values.collapse) || (command === 'decide' && !values.reason)) {
   console.error(`Invalid arguments.\n\n${usage}`)
   process.exit(2)
 }
 if ((values.archive || values.collapse) && (values.repo || command === 'check')) {
   console.error('--archive and --collapse work in machine mode only. Repository skills are rendered or committed: change them at their source instead.')
   process.exit(2)
+}
+
+if (command === 'list') {
+  process.stdout.write(formatInventory(inventory({ home, houseDir, maxDescription }), values.csv ? 'csv' : 'md', home))
+  process.exit(0)
 }
 
 if (command === 'house-list') {
@@ -102,7 +110,7 @@ if (command === 'decide') {
 }
 
 const mode = values.repo || command === 'check' ? 'repo' : 'machine'
-const report = audit({ mode, home, cwd, now: Date.now(), sinceDays, budget, personalOnly: Boolean(values['personal-only']), houseDir })
+const report = audit({ mode, home, cwd, now: Date.now(), sinceDays, budget, personalOnly: Boolean(values['personal-only']), houseDir, maxDescription })
 let { candidates, problems } = { candidates: report.candidates, problems: report.problems }
 if (command === 'check' && values.staged) {
   // Only skills staged for this commit, so the hook asks Drex about what is new or changed.

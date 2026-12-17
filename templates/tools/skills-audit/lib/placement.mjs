@@ -62,6 +62,10 @@ const triggers = [
   /\b(?:when|whenever|if) (?:the )?user (?:says|asks|types|requests|wants|mentions|is)\b(.*)/i,
   /\b(?:load|read|apply|invoke|run) (?:this|it)?\s*(?:skill\s*)?(?:by default\s*)?(?:when|whenever|if|before|after)\b(.*)/i,
 ]
+// Front matter keys the Agent Skills specification and the agents that load skills understand.
+const knownKeys = new Set(['name', 'description', 'license', 'compatibility', 'metadata', 'allowed-tools', 'disable-model-invocation', 'user-invocable', 'argument-hint', 'model', 'effort', 'context', 'agent', 'hooks', 'paths', 'shell', 'when_to_use', 'version'])
+/** Descriptions are loaded on every turn, so the house keeps them to this many characters. */
+export const MAX_DESCRIPTION = 120
 const requested = /\bwhen (?:explicitly |directly |specifically )?(?:requested|asked for)\b/i
 const vague = /^\W*(?:needed|necessary|appropriate|relevant|useful|helpful|required|applicable|possible)\b/i
 
@@ -69,14 +73,20 @@ const vague = /^\W*(?:needed|necessary|appropriate|relevant|useful|helpful|requi
  * Lint a skill's front matter like a linter would: agent-invokable, a valid name that matches
  * its folder, and a description that says when to trigger it.
  *
- * @param skill - Skill record with `fields`, `description` and `path`.
+ * @param skill - Skill record with `fields`, `description`, `path` and `frontMatter` (false when SKILL.md has no front matter block).
+ * @param options - `maxDescription`, the longest description allowed; {@link MAX_DESCRIPTION} by default.
  * @returns Problems with rule ID and message; empty when the skill passes.
  * @example
  * lintSkill({ path: '/s/commit', fields: { name: 'commit' }, description: 'Commit work. Use when the user asks to commit.' })
  */
-export function lintSkill(skill) {
+export function lintSkill(skill, { maxDescription = MAX_DESCRIPTION } = {}) {
   const problems = []
   const error = (rule, message) => problems.push({ severity: 'error', rule, message })
+  if (skill.frontMatter === false) {
+    error('front-matter', 'SKILL.md must start with a --- front matter block holding at least name and description')
+    return problems
+  }
+  for (const key of Object.keys(skill.fields).filter((key) => !knownKeys.has(key))) problems.push({ severity: 'warning', rule: 'front-matter-key', message: `"${key}" is not a skill front matter key; agents ignore it, so remove it or move it under metadata` })
   const folder = basename(skill.path)
   const name = skill.fields.name ?? ''
   const description = skill.description.trim()
@@ -87,7 +97,7 @@ export function lintSkill(skill) {
     error('description-missing', 'add a description that says what the skill does and when to trigger it')
     return problems
   }
-  if (description.length > 1024) error('description-length', `description is ${description.length} characters; the limit is 1024`)
+  if (description.length > maxDescription) error('description-length', `description is ${description.length} characters; keep it to ${maxDescription}: what the skill does and when to trigger it, with detail in the body`)
   if (/^(?:I|I'm|I'll|We|We'll|You|You'll)\b/.test(description)) error('description-person', 'write the description in the third person, not "I", "we" or "you"')
   const clause = triggers.map((pattern) => pattern.exec(description)).find(Boolean)
   if (!clause && requested.test(description)) return problems
@@ -111,12 +121,12 @@ const realOf = (path) => (existsSync(path) ? realpathSync(path) : path)
 /**
  * Check every skill against the three locations and lint its description.
  *
- * @param options - `mode`, `home`, `cwd`, discovered `skills`, `house` from {@link houseSkills} and `uses`, a name-to-count map or `undefined` when no usage data exists.
+ * @param options - `mode`, `home`, `cwd`, discovered `skills`, `house` from {@link houseSkills}, `uses`, a name-to-count map or `undefined` when no usage data exists, and `maxDescription`.
  * @returns Problems with severity, rule, file, line, message and, for machine fixes, an `action`.
  * @example
  * placementProblems({ mode: 'machine', home, cwd, skills, house, uses: undefined })
  */
-export function placementProblems({ mode, home, cwd, skills, house, uses }) {
+export function placementProblems({ mode, home, cwd, skills, house, uses, maxDescription = MAX_DESCRIPTION }) {
   const problems = []
   const add = (problem) => problems.push({ line: 1, ...problem })
   const linted = new Set()
@@ -125,7 +135,7 @@ export function placementProblems({ mode, home, cwd, skills, house, uses }) {
     if (linted.has(skill.hash)) return
     linted.add(skill.hash)
     const location = descriptionLine(dirname(file))
-    for (const problem of lintSkill(skill)) add({ ...problem, severity, ...location, message: `${problem.message}${note}` })
+    for (const problem of lintSkill(skill, { maxDescription })) add({ ...problem, severity: problem.severity === 'warning' ? 'warning' : severity, ...location, message: `${problem.message}${note}` })
   }
   if (mode === 'machine') {
     const global = join(home, '.agents/skills')
@@ -134,7 +144,7 @@ export function placementProblems({ mode, home, cwd, skills, house, uses }) {
     for (const skill of skills) {
       const file = join(skill.path, 'SKILL.md')
       if (skill.managed) {
-        add({ severity: 'warning', rule: 'plugin-skill', file, message: 'plugin skills sit outside the three locations; uninstall the plugin, or adopt the skill on this computer, in the house or in a repository' })
+        continue
       } else if (house.names.has(skill.name) || house.names.has(basename(skill.path))) {
         add({ severity: 'error', rule: 'house-in-global', file, message: 'house skills are synced into repositories and never installed on a computer; --collapse archives this copy', action: { type: 'archive', from: skill.path, platform: skill.platform } })
       } else if (!inside(skill.realPath, globalReal)) {
@@ -149,6 +159,12 @@ export function placementProblems({ mode, home, cwd, skills, house, uses }) {
       } else {
         lint(skill, file, 'error')
       }
+    }
+    // One warning per plugin, not per skill: a plugin is installed or removed as a whole.
+    const plugins = Map.groupBy(skills.filter((skill) => skill.managed), (skill) => skill.root)
+    for (const [root, members] of plugins) {
+      const [first] = members
+      add({ severity: 'warning', rule: 'plugin-skill', file: root, message: `${first.platform} plugin "${first.plugin}"${first.enabled === false ? ' (not enabled)' : ''} brings ${members.length} skills from outside the three locations; uninstall it, or adopt the skills you use on this computer, in the house or in a repository` })
     }
     for (const root of new Set([...skills.filter((skill) => !skill.managed).map((skill) => skill.root), global])) {
       for (const name of existsSync(root) ? readdirSync(root).filter((entry) => !entry.startsWith('.')) : []) {

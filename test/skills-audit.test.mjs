@@ -24,6 +24,8 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
+  formatInventory,
+  inventory,
   applyArchive, archivePlan, audit, brokenPaths, descriptionBudget, discoverSkills, display, fillerPhrases, formatReport, lockedSkills,
   logUsage, overlap, parseFrontMatter, relateSkills, ruleFiles, scoreRuleFile, scoreSkill, skillRoots, usageEvents,
 } from '../tools/skills-audit/lib/audit.mjs'
@@ -285,4 +287,46 @@ test('the command line reports, validates options, archives on confirmation and 
   const failed = spawnSync(process.execPath, [cli, 'log-usage'], { encoding: 'utf8', input: JSON.stringify({ tool_name: 'Skill', tool_input: { skill: 'x' } }), env: { ...process.env, SKILLS_AUDIT_HOME: blocked } })
   assert.equal(failed.status, 0)
   assert.match(failed.stderr, /skills-audit log-usage:/)
+})
+
+test('every plugin source counts, at its live version, and the inventory lists each distinct skill once', () => {
+  const home = mkdtempSync(join(tmpdir(), 'skills-audit-plugins-'))
+  const skill = (path, name, description, extra = '') => write(join(path, 'SKILL.md'), `---\nname: ${name}\ndescription: ${description}\n${extra}---\nBody\n`)
+  const synced = join(home, '.claude/plugins/synced/account')
+  write(join(synced, 'aaa/plugin.json'), '{"name":"legal"}')
+  skill(join(synced, 'aaa/skills/brief'), 'brief', 'Old brief.')
+  write(join(synced, 'aaa~g2/plugin.json'), '{"name":"legal"}')
+  skill(join(synced, 'aaa~g2/skills/group/brief'), 'brief', 'Draft a legal brief. Use when the user asks for a brief.')
+  skill(join(synced, 'bbb'), 'docx', 'Edit Word files. Use when the user asks to edit a .docx file.')
+  write(join(home, '.codex/config.toml'), '[plugins."pdf@openai"]\nenabled = true\n')
+  skill(join(home, '.codex/plugins/cache/openai/pdf/1.0/skills/pdf'), 'pdf', 'Read PDFs. Use when the user shares a PDF file.')
+  skill(join(home, '.codex/plugins/cache/openai/zoom/2.0/skills/zoom'), 'zoom', 'Zoom.')
+  write(join(home, '.codex/plugins/cache/openai/zoom/2.0/.codex-plugin/plugin.json'), '{"name":"zoom-app"}')
+  write(join(home, '.codex/plugins/cache/openai/zoom/1.0/x'), '')
+  utimesSync(join(home, '.codex/plugins/cache/openai/zoom/1.0'), new Date(0), new Date(0))
+  skill(join(home, '.cursor/plugins/cache/public/figma/abc'), 'figma', 'Use when the user shares a Figma link to implement.', 'tags: design\n')
+  skill(join(home, '.gemini/antigravity-cli/builtin/skills/guide'), 'guide', 'Use when the user asks how Antigravity works.')
+  skill(join(home, '.agents/skills/mine'), 'mine', 'Use when the user asks about this machine and its desktop.')
+  skill(join(home, '.claude/skills/mine'), 'mine', 'Use when the user asks about this machine and its desktop.')
+  write(join(home, '.agents/skills/raw/SKILL.md'), 'No front matter at all.\n')
+  const found = discoverSkills(skillRoots({ mode: 'machine', home, cwd: home }))
+  const names = found.filter((item) => item.managed).map((item) => `${item.platform}:${item.name}:${item.description.slice(0, 5)}${item.enabled === false ? ':off' : ''}`).sort()
+  assert.deepEqual(names, ['claude:claude.ai:docx:Edit ', 'claude:legal:brief:Draft', 'codex:pdf:pdf:Read ', 'codex:zoom-app:zoom:Zoom.:off', 'cursor:figma:figma:Use w', 'gemini:antigravity:guide:Use w'])
+  const rows = inventory({ home, houseDir: join(home, 'none'), maxDescription: 40 })
+  const mine = rows.find((row) => row.name === 'mine')
+  assert.deepEqual(mine.sources, ['agents ~/.agents/skills', 'claude ~/.claude/skills'])
+  assert.deepEqual(rows.find((row) => row.name === 'raw').flags, ['front-matter'])
+  assert.deepEqual(rows.find((row) => row.name === 'figma:figma').flags, ['front-matter-key', 'description-length'])
+  assert.match(rows.find((row) => row.name === 'zoom-app:zoom').sources[0], /codex plugin zoom-app \(not enabled\)/)
+  assert.match(rows.find((row) => row.name === 'claude.ai:docx').sources[0], /\(claude\.ai sync\)/)
+  const markdown = formatInventory(rows, 'md', home)
+  assert.match(markdown, /^# Skills inventory\n\n8 distinct skills from 7 sources/)
+  assert.match(markdown, /\| mine \| 58 \| description-length \| claude ~\/.claude\/skills \|/)
+  const csv = formatInventory([{ ...mine, description: 'Says "hi", twice' }], 'csv', home).split('\n')
+  assert.equal(csv[0], 'decision,skill,source,also_in,chars,flags,description,path')
+  assert.equal(csv[1], '"","mine","agents ~/.agents/skills","claude ~/.claude/skills","58","description-length","Says ""hi"", twice","~/.agents/skills/mine"')
+  const listed = spawnSync(process.execPath, [cli, 'list', '--csv'], { encoding: 'utf8', env: { ...process.env, SKILLS_AUDIT_HOME: home, SKILLS_AUDIT_HOUSE: join(home, 'none') } })
+  assert.match(listed.stdout, /^decision,skill/)
+  assert.match(spawnSync(process.execPath, [cli, 'list'], { encoding: 'utf8', env: { ...process.env, SKILLS_AUDIT_HOME: home, SKILLS_AUDIT_HOUSE: join(home, 'none') } }).stdout, /## agents ~\/.agents\/skills/)
+  assert.equal(spawnSync(process.execPath, [cli, 'list', '--max-description', '0'], { encoding: 'utf8' }).status, 2)
 })

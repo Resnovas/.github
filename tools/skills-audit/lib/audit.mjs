@@ -6,7 +6,7 @@
 import { createHash } from 'node:crypto'
 import { appendFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
-import { formatProblems, houseSkills, moveEntry, placementCandidates, placementProblems } from './placement.mjs'
+import { formatProblems, houseSkills, lintSkill, MAX_DESCRIPTION, moveEntry, placementCandidates, placementProblems } from './placement.mjs'
 
 /** Agent Skills spec limit for one description, in characters. */
 export const DESCRIPTION_CAP = 1024
@@ -31,16 +31,55 @@ export function skillRoots({ mode, home, cwd }) {
   }
   const roots = [
     ['agents', '.agents/skills'], ['agents', '.config/agents/skills'], ['amp', '.config/amp/skills'], ['claude', '.claude/skills'],
-    ['codex', '.codex/skills'], ['gemini', '.gemini/config/skills'], ['cursor', '.cursor/skills'],
+    ['codex', '.codex/skills'], ['gemini', '.gemini/config/skills'], ['cursor', '.cursor/skills'], ['opencode', '.config/opencode/skills'],
+    ['copilot', '.copilot/skills'],
   ].map(([platform, path]) => ({ platform, path: join(home, path), managed: false }))
   return [...roots, ...pluginRoots(home)]
 }
 
-// Installed plugins only: marketplace clones and stale cached versions are not loaded by Claude Code.
+const folders = (directory) => (existsSync(directory) ? readdirSync(directory, { withFileTypes: true }).filter((entry) => entry.isDirectory() && !entry.name.startsWith('.')).map((entry) => join(directory, entry.name)) : [])
+const newest = (directories) => directories.sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs)[0]
+const manifestName = (directory) => {
+  for (const file of ['.claude-plugin/plugin.json', 'plugin.json', '.codex-plugin/plugin.json', '.cursor-plugin/plugin.json']) {
+    try {
+      const name = JSON.parse(readFileSync(join(directory, file), 'utf8')).name
+      if (name) return name
+    } catch {
+      // No manifest of this kind; try the next.
+    }
+  }
+  return undefined
+}
+
+// Plugin skills each agent loads. Only the live copy counts: Claude Code's installed plugins and the
+// newest generation (`<id>~gN`) of each plugin synced from claude.ai, and the newest cached version of
+// each Codex and Cursor plugin. Marketplace clones, staging and trash folders are never loaded.
 const pluginRoots = (home) => {
-  const file = join(home, '.claude/plugins/installed_plugins.json')
-  const installed = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')).plugins ?? {} : {}
-  return Object.entries(installed).flatMap(([id, installs]) => installs.map((install) => ({ platform: 'claude', path: join(install.installPath, 'skills'), managed: true, plugin: id.split('@')[0] })))
+  const roots = []
+  const add = (platform, path, plugin, extra = {}) => roots.push({ platform, path, managed: true, recursive: true, plugin, ...extra })
+  const installedFile = join(home, '.claude/plugins/installed_plugins.json')
+  const installed = existsSync(installedFile) ? JSON.parse(readFileSync(installedFile, 'utf8')).plugins ?? {} : {}
+  for (const [id, installs] of Object.entries(installed)) for (const install of installs) add('claude', install.installPath, id.split('@')[0])
+  for (const account of folders(join(home, '.claude/plugins/synced'))) {
+    const generations = new Map()
+    for (const directory of folders(account)) {
+      const [, base, generation = '1'] = /^(.*?)(?:~g(\d+))?$/.exec(basename(directory))
+      if (!generations.has(base) || Number(generation) > generations.get(base).generation) generations.set(base, { directory, generation: Number(generation) })
+    }
+    for (const { directory } of generations.values()) add('claude', directory, manifestName(directory) ?? 'claude.ai', { source: 'claude.ai sync' })
+  }
+  const codexConfig = join(home, '.codex/config.toml')
+  const enabled = new Set(existsSync(codexConfig) ? [...readFileSync(codexConfig, 'utf8').matchAll(/^\[plugins\."([^"]+)"\]\s*\nenabled\s*=\s*true/gm)].map((match) => match[1].split('@')[0]) : [])
+  for (const [platform, cache] of [['codex', '.codex/plugins/cache'], ['cursor', '.cursor/plugins/cache']]) {
+    for (const market of folders(join(home, cache))) {
+      for (const plugin of folders(market)) {
+        const version = newest(folders(plugin))
+        if (version) add(platform, version, manifestName(version) ?? basename(plugin), platform === 'codex' ? { enabled: enabled.has(basename(plugin)) } : {})
+      }
+    }
+  }
+  if (existsSync(join(home, '.gemini/antigravity-cli/builtin/skills'))) add('gemini', join(home, '.gemini/antigravity-cli/builtin/skills'), 'antigravity')
+  return roots
 }
 
 /**
@@ -62,13 +101,13 @@ export function ruleFiles({ mode, home, cwd }) {
  * Read YAML-style front matter well enough for `name` and `description`, including quoted and folded values.
  *
  * @param text - Whole SKILL.md text.
- * @returns Front matter fields and the remaining body.
+ * @returns Front matter fields, the remaining body and whether a front matter block was `present`.
  * @example
  * parseFrontMatter('---\nname: x\n---\nBody').fields.name // 'x'
  */
 export function parseFrontMatter(text) {
   const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(text)
-  if (!match) return { fields: {}, body: text }
+  if (!match) return { fields: {}, body: text, present: false }
   const fields = {}
   let key
   for (const line of match[1].split(/\r?\n/)) {
@@ -80,11 +119,18 @@ export function parseFrontMatter(text) {
       fields[key] = `${fields[key]} ${line.trim()}`.trim()
     }
   }
-  return { fields, body: text.slice(match[0].length) }
+  return { fields, body: text.slice(match[0].length), present: true }
 }
 
 // Agents load only `<root>/<name>/SKILL.md`; deeper copies, such as upstream catalogs, are not live skills.
 const skillFiles = (root) => (existsSync(root) ? readdirSync(root).filter((name) => !name.startsWith('.')).map((name) => join(root, name, 'SKILL.md')).filter((path) => existsSync(path)) : [])
+// Plugins nest skills in category folders (skills/<group>/<name>/SKILL.md) or keep one at their root.
+// A folder with a SKILL.md is one skill: nothing inside it is searched.
+const nestedSkillFiles = (directory, depth = 4) => {
+  if (!existsSync(directory)) return []
+  if (existsSync(join(directory, 'SKILL.md'))) return [join(directory, 'SKILL.md')]
+  return depth ? folders(directory).filter((path) => basename(path) !== 'node_modules').flatMap((path) => nestedSkillFiles(path, depth - 1)) : []
+}
 
 const hash = (text) => createHash('sha256').update(text.replace(/\r\n/g, '\n').trim()).digest('hex')
 
@@ -97,21 +143,25 @@ const hash = (text) => createHash('sha256').update(text.replace(/\r\n/g, '\n').t
  * discoverSkills(skillRoots({ mode: 'repo', home, cwd }))
  */
 export function discoverSkills(roots) {
-  return roots.flatMap((root) => skillFiles(root.path).map((file) => {
+  return roots.flatMap((root) => (root.recursive ? nestedSkillFiles(root.path) : skillFiles(root.path)).map((file) => {
     const text = readFileSync(file, 'utf8')
-    const { fields, body } = parseFrontMatter(text)
+    const { fields, body, present } = parseFrontMatter(text)
     const directory = dirname(file)
     const name = fields.name || basename(directory)
     return {
       name: root.plugin ? `${root.plugin}:${name}` : name,
       description: fields.description ?? '',
       fields,
+      frontMatter: present,
       path: directory,
       root: root.path,
       link: lstatSync(directory).isSymbolicLink(),
       realPath: realpathSync(directory),
       platform: root.platform,
       managed: root.managed,
+      plugin: root.plugin,
+      source: root.source,
+      enabled: root.enabled,
       hash: hash(text),
       body,
       extraFiles: readdirSync(directory).filter((entry) => entry !== 'SKILL.md' && !entry.startsWith('.')).length,
@@ -375,12 +425,12 @@ export function lockedSkills(home) {
 /**
  * Run the whole audit and return a report object.
  *
- * @param options - `mode`, `home`, `cwd`, `now`, `sinceDays`, `budget`, `personalOnly` and `houseDir`, the house `templates/.agents/skills` folder.
+ * @param options - `mode`, `home`, `cwd`, `now`, `sinceDays`, `budget`, `personalOnly`, `houseDir`, the house `templates/.agents/skills` folder, and `maxDescription`.
  * @returns Skills with scores and recommendations, rule files with scores, budgets, usage totals and placement and lint problems, plus a hidden `candidates` list for the Drex review.
  * @example
  * audit({ mode: 'machine', home: os.homedir(), cwd: process.cwd(), now: Date.now(), sinceDays: 90, budget: 15000, personalOnly: false, houseDir })
  */
-export function audit({ mode, home, cwd, now, sinceDays, budget, personalOnly, houseDir }) {
+export function audit({ mode, home, cwd, now, sinceDays, budget, personalOnly, houseDir, maxDescription }) {
   const locked = new Set(personalOnly ? lockedSkills(home) : [])
   const roots = skillRoots({ mode, home, cwd }).filter((root) => !(personalOnly && root.managed))
   const skills = discoverSkills(roots).filter((skill) => !locked.has(skill.name))
@@ -401,7 +451,7 @@ export function audit({ mode, home, cwd, now, sinceDays, budget, personalOnly, h
     })),
     rules: rules.map((path) => ({ path, ...scoreRuleFile(texts.get(path), { bases: [dirname(path), cwd], others: rules.filter((other) => other !== path).map((other) => texts.get(other)) }) })),
     budgets: descriptionBudget(skills, budget),
-    problems: placementProblems({ mode, home, cwd, skills, house, uses: events.length ? counts : undefined }),
+    problems: placementProblems({ mode, home, cwd, skills, house, uses: events.length ? counts : undefined, maxDescription }),
     cwd,
   }
   // The Drex review needs whole skill texts; keep them off the JSON report.
@@ -501,3 +551,61 @@ export function logUsage(input, { home, now }) {
 /** Relative display path, for messages that would otherwise repeat a long home prefix. */
 export const display = (path, home) => (path.startsWith(home) ? `~/${relative(home, path)}` : path)
 
+
+/**
+ * Every distinct skill this computer can load, plus the house skills, for a person to sort through.
+ * Identical copies are one row listing every place they come from.
+ *
+ * @param options - `home`, `houseDir` (house `templates/.agents/skills`, skipped when missing) and `maxDescription`.
+ * @returns Rows with `name`, `description`, `length`, `sources`, `flags` (lint rules failed) and `path`, ordered by first source.
+ * @example
+ * inventory({ home: os.homedir(), houseDir, maxDescription: 120 }).length
+ */
+export function inventory({ home, houseDir, maxDescription = MAX_DESCRIPTION }) {
+  const roots = [{ platform: 'house', path: houseDir, managed: false }, ...skillRoots({ mode: 'machine', home, cwd: home })]
+  const label = (skill) => {
+    if (skill.platform === 'house') return 'house'
+    if (skill.managed) return `${skill.platform} plugin ${skill.plugin}${skill.source ? ` (${skill.source})` : ''}${skill.enabled === false ? ' (not enabled)' : ''}`
+    return `${skill.platform} ${display(skill.root, home)}`
+  }
+  const rows = new Map()
+  for (const skill of discoverSkills(roots)) {
+    const row = rows.get(skill.hash)
+    if (row) {
+      if (!row.sources.includes(label(skill))) row.sources.push(label(skill))
+      continue
+    }
+    const flags = [...new Set(lintSkill({ ...skill, path: skill.managed ? join(dirname(skill.path), skill.fields.name ?? basename(skill.path)) : skill.path }, { maxDescription }).map((problem) => problem.rule))]
+    rows.set(skill.hash, { name: skill.name, description: skill.description, length: skill.description.length, sources: [label(skill)], flags, path: skill.path })
+  }
+  return [...rows.values()]
+}
+
+const cell = (text) => String(text).replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim()
+const csvCell = (text) => `"${String(text).replace(/"/g, '""')}"`
+
+/**
+ * The inventory as Markdown, one table per first source, or as CSV with an empty `decision` column to fill in.
+ *
+ * @param rows - Result of {@link inventory}.
+ * @param format - `md` or `csv`.
+ * @param home - Paths under it are shown with `~`.
+ * @returns The document text.
+ * @example
+ * formatInventory(inventory({ home, houseDir }), 'csv', home)
+ */
+export function formatInventory(rows, format, home) {
+  if (format === 'csv') {
+    const lines = [['decision', 'skill', 'source', 'also_in', 'chars', 'flags', 'description', 'path'].join(',')]
+    for (const row of rows) lines.push(['', row.name, row.sources[0], row.sources.slice(1).join('; '), row.length, row.flags.join(' '), row.description, display(row.path, home)].map(csvCell).join(','))
+    return `${lines.join('\n')}\n`
+  }
+  const groups = Map.groupBy(rows, (row) => row.sources[0])
+  const out = [`# Skills inventory\n\n${rows.length} distinct skills from ${groups.size} sources. Flags are lint rules the skill fails.\n`]
+  for (const [source, members] of groups) {
+    out.push(`## ${source} (${members.length})\n\n| Skill | Chars | Flags | Also in | Description |\n| --- | --- | --- | --- | --- |`)
+    for (const row of members.sort((a, b) => a.name.localeCompare(b.name))) out.push(`| ${cell(row.name)} | ${row.length} | ${row.flags.join(' ')} | ${cell(row.sources.slice(1).join('; '))} | ${cell(row.description)} |`)
+    out.push('')
+  }
+  return `${out.join('\n')}\n`
+}
