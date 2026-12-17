@@ -1,19 +1,4 @@
-/**
- * @file scripts/lib/skills-placement.mjs
- *
- * Copyright 2026 Jonathan Stevens trading as Resnovas. All rights reserved.
- * Licensed under the Fair Core License, Version 1.0, MIT Future License
- * (FCL-1.0-MIT); see LICENSE. You may not move, change, disable or circumvent
- * the licence key functionality, or modify any part of the software that the
- * licence key protects.
- *
- * Contributions are made under the Developer Certificate of Origin (DCO.md) and
- * the Contributing Guidelines (CONTRIBUTING.md), subject to the Code of Conduct
- * (CODE_OF_CONDUCT.md) and the Cooperation Commitment (COOPERATION_COMMITMENT.md).
- *
- * DELETING THIS NOTICE AUTOMATICALLY VOIDS YOUR LICENSE.
- */
-
+// Synced from Resnovas/.github templates/tools/skills-audit/lib/placement.mjs. Edit it there.
 // Where a skill may live, and how its description must read (RES-95). A skill
 // belongs in exactly one of three places:
 //   1. this computer: ~/.agents/skills, for skills unique to the machine;
@@ -27,24 +12,45 @@
 
 import { appendFileSync, cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, symlinkSync, unlinkSync } from 'node:fs'
 import { basename, dirname, join, relative, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 /** The one house skill that holds every coding preference as a reference file. */
 export const CODING_PREFERENCES = 'coding-preferences'
 
+/** The house skill list shipped with the tool, for repositories that have no house templates folder. */
+export const HOUSE_LIST = join(dirname(dirname(fileURLToPath(import.meta.url))), 'house-skills.json')
+
 /**
  * Names of the house skills and of the coding preferences held inside `coding-preferences`.
+ * In Resnovas/.github they come from the templates folder; a synced repository reads the list
+ * written beside the tool, because it has no templates folder.
  *
- * @param directory - A house `templates/.agents/skills` folder; a missing folder yields empty sets.
+ * @param directory - A house `templates/.agents/skills` folder.
+ * @param list - JSON `{ names, preferences }` to fall back on when the folder is missing.
  * @returns `names` of house skills and `preferences`, the basenames of the coding preference references.
  * @example
  * houseSkills('/src/Resnovas/.github/templates/.agents/skills').names.has('commit')
  */
-export function houseSkills(directory) {
+export function houseSkills(directory, list = HOUSE_LIST) {
+  if (!existsSync(directory) && existsSync(list)) {
+    const saved = JSON.parse(readFileSync(list, 'utf8'))
+    return { names: new Set(saved.names), preferences: new Set(saved.preferences) }
+  }
   const names = new Set(existsSync(directory) ? readdirSync(directory).filter((name) => existsSync(join(directory, name, 'SKILL.md'))) : [])
   const references = join(directory, CODING_PREFERENCES, 'references')
   const preferences = new Set(existsSync(references) ? readdirSync(references).filter((name) => name.endsWith('.md')).map((name) => name.slice(0, -3)) : [])
   return { names, preferences }
 }
+
+/**
+ * The house list as written to `house-skills.json`, sorted so the file only changes when the list does.
+ *
+ * @param house - Result of {@link houseSkills}.
+ * @returns JSON text ending in a newline.
+ * @example
+ * writeFileSync(HOUSE_LIST, houseList(houseSkills(dir)))
+ */
+export const houseList = (house) => `${JSON.stringify({ names: [...house.names].sort(), preferences: [...house.preferences].sort() }, null, 2)}\n`
 
 // A description must say when to trigger, in one of the shapes used across the house:
 // "Trigger this if the user says 'catch up'", "<What it does>. Use when ...",
@@ -101,7 +107,6 @@ const descriptionLine = (path) => {
 
 const inside = (path, directory) => path === directory || path.startsWith(`${directory}${sep}`)
 const realOf = (path) => (existsSync(path) ? realpathSync(path) : path)
-const looksLikePreference = /\b(?:coding preferences?|house style|coding standards?|code style|style guide|naming conventions?|hard rules)\b/i
 
 /**
  * Check every skill against the three locations and lint its description.
@@ -170,7 +175,6 @@ export function placementProblems({ mode, home, cwd, skills, house, uses }) {
       if (isHouse) lint(skill, template, 'error')
       else lint(skill, file, 'warning', '; synced from Resnovas/.github, so fix it in templates/.agents/skills there')
       if (isHouse && house.preferences.has(skill.name)) add({ severity: 'error', rule: 'preference-skill', file: template, message: `coding preferences are never their own skill; fold this into ${CODING_PREFERENCES}/references/${skill.name}.md` })
-      else if (isHouse && skill.name !== CODING_PREFERENCES && looksLikePreference.test(skill.description)) add({ severity: 'warning', rule: 'possible-preference', file: template, message: `reads like a coding preference; if it is one, fold it into ${CODING_PREFERENCES}/references` })
       continue
     }
     lint(skill, file, 'error')
@@ -183,6 +187,44 @@ export function placementProblems({ mode, home, cwd, skills, house, uses }) {
     }
   }
   return problems
+}
+
+/**
+ * The skills whose placement Drex reviews, each with the location it sits in now:
+ * `computer`, `house` or `repository`. Plugin skills, host copies and house skills seen
+ * from a synced repository are left out: they are reviewed where they are made.
+ *
+ * @param options - `mode`, `home`, `cwd`, discovered `skills` and `house` from {@link houseSkills}.
+ * @returns `{ skill, location, file, line }`, one per distinct skill text.
+ * @example
+ * placementCandidates({ mode: 'repo', home, cwd, skills, house })
+ */
+export function placementCandidates({ mode, home, cwd, skills, house }) {
+  const isHouse = existsSync(join(cwd, 'templates/.agents/skills'))
+  // A repository whose .agents/skills is this computer's folder (the folder is kept in a repository) holds computer skills.
+  const local = mode === 'machine' || realOf(join(cwd, '.agents/skills')) === realOf(join(home, '.agents/skills'))
+  const seen = new Set()
+  const out = []
+  for (const skill of skills) {
+    if (skill.managed || seen.has(skill.hash)) continue
+    let location
+    let file = join(skill.path, 'SKILL.md')
+    if (mode === 'machine') {
+      if (house.names.has(skill.name) || house.names.has(basename(skill.path))) continue
+      location = 'computer'
+    } else if (skill.platform !== 'agents') {
+      continue
+    } else if (house.names.has(skill.name)) {
+      if (!isHouse) continue
+      location = 'house'
+      file = join(cwd, 'templates/.agents/skills', basename(skill.path), 'SKILL.md')
+    } else {
+      location = local ? 'computer' : 'repository'
+    }
+    seen.add(skill.hash)
+    out.push({ skill, location, ...descriptionLine(dirname(file)) })
+  }
+  return out
 }
 
 /**

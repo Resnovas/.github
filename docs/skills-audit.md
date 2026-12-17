@@ -1,20 +1,23 @@
 # Skills audit
 
-`scripts/skills-audit.mjs` takes stock of the agent skills and rule files (`AGENTS.md`, `CLAUDE.md`) on a machine or in a repository. It shows which ones are used, which are copies, and which to keep, fold into `AGENTS.md`, or archive. It runs on Linux and macOS with Node 24 and has no dependencies. It was built for RES-95 so that RES-92 (Resnovas workstation), RES-93 (MacBook Pro) and RES-94 (this repository's house skills) can run it directly.
+`tools/skills-audit/skills-audit.mjs` takes stock of the agent skills and rule files (`AGENTS.md`, `CLAUDE.md`) on a machine or in a repository. It shows which ones are used, which are copies, and which to keep, fold into `AGENTS.md`, or archive. It runs on Linux and macOS with Node 24 and has no dependencies. It was built for RES-95 so that RES-92 (Resnovas workstation), RES-93 (MacBook Pro) and RES-94 (this repository's house skills) can run it directly.
 
 ## Run it
 
-From a checkout of `Resnovas/.github`:
+The tool is synced from `Resnovas/.github` `templates/tools/skills-audit/` into every repository, so run it from any checkout:
 
 | Audit | Command |
 | --- | --- |
-| This machine (RES-92) | `node scripts/skills-audit.mjs` |
-| A personal machine, ignoring plugin and lockfile-managed skills (RES-93) | `node scripts/skills-audit.mjs --personal-only` |
-| A repository (RES-94) | `node scripts/skills-audit.mjs --repo .` |
+| This machine (RES-92) | `node tools/skills-audit/skills-audit.mjs` |
+| A personal machine, ignoring plugin and lockfile-managed skills (RES-93) | `node tools/skills-audit/skills-audit.mjs --personal-only` |
+| A repository (RES-94) | `node tools/skills-audit/skills-audit.mjs --repo .` |
 | Machine-readable output | add `--json` |
-| Only the problems, like a linter (exits 1 on any error) | `node scripts/skills-audit.mjs lint` (add `--repo .` for a repository) |
-| Put this machine's skills where they belong | `node scripts/skills-audit.mjs --collapse` |
-| Archive the candidates | `node scripts/skills-audit.mjs --archive` |
+| Only the problems, like a linter (exits 1 on any error) | `node tools/skills-audit/skills-audit.mjs lint` (add `--repo .` for a repository) |
+| Put this machine's skills where they belong | `node tools/skills-audit/skills-audit.mjs --collapse` |
+| Archive the candidates | `node tools/skills-audit/skills-audit.mjs --archive` |
+| Check the skills staged for commit (the pre-commit hook runs this) | `node tools/skills-audit/skills-audit.mjs check --staged` |
+| Settle a placement Drex was unsure of | `node tools/skills-audit/skills-audit.mjs decide <skill folder> <location> --reason "..."` |
+| Skip the Drex review | add `--no-drex` |
 
 Options: `--since <days>` sets the usage window (default 90). `--budget <chars>` sets the total description budget per platform (default 15000, an assumption: set it to each platform's documented cap when you know it).
 
@@ -28,7 +31,7 @@ A skill lives in exactly one of three places. If it fits none of them, it should
 | The house | Skills every repository uses often | `Resnovas/.github` `templates/.agents/skills`, synced into repositories. Never installed in a computer's global folders. Coding preferences are reference files inside the single `coding-preferences` skill, never skills of their own. |
 | This repository | Skills only this repository uses, and uses often | The repository's own `.agents/skills`. `.claude/skills` and other host folders are generated from it. |
 
-The tool checks every skill against this and reports each problem as `file:line: severity [rule] message`. Any error makes the command exit 1, so an agent running it knows it has to act. The house skill list comes from the `templates/.agents/skills` folder of the checkout the script runs from.
+The tool checks every skill against this and reports each problem as `file:line: severity [rule] message`. Any error makes the command exit 1, so an agent running it knows it has to act. In `Resnovas/.github` the house skill list comes from `templates/.agents/skills`. Other repositories read `tools/skills-audit/house-skills.json`, which `node tools/skills-audit/skills-audit.mjs house-list --write` refreshes in `Resnovas/.github` (a test fails when it is stale).
 
 | Rule | Severity | Meaning and fix |
 | --- | --- | --- |
@@ -39,7 +42,9 @@ The tool checks every skill against this and reports each problem as `file:line:
 | `plugin-skill` | warning | A plugin's skills sit outside the three locations. Uninstall the plugin, or adopt the skill in one of the three locations. |
 | `host-only`, `host-drift` | error | A repository's host folder has a skill that has no `.agents/skills` source, or differs from its source. Edit the source and run `node tools/dev/surfaces.mjs sync`. |
 | `preference-skill` | error | A house skill has the same name as a `coding-preferences` reference. Fold it into that reference. |
-| `possible-preference` | warning | A house skill reads like a coding preference. Fold it in if it is one. |
+| `wrong-place` | error | Drex, or the agent it escalated to, places the skill somewhere else: another location, a `coding-preferences` reference, or nowhere (archive it). |
+| `placement-unsure` | error | Drex was unsure and no Claude or Codex agent could settle it. Run `decide`. |
+| `drex-unavailable` | error | New or changed skills could not be sent to Drex: no key, or Drex failed. |
 | `repo-skill-unused` | warning | A repository's own skill was not used in the window. Archive it, or make it a house skill. |
 | `extra-location` | warning | `Resnovas/.github` `skills/` is not one of the three locations. Move each skill, or remove it. |
 
@@ -66,6 +71,20 @@ In a synced repository, problems with house skills are warnings, because they ca
 
 `--collapse` turns the machine-mode problems into a plan: archive house skills, move machine skills into `~/.agents/skills` and link them back, archive extra copies, and remove dangling links. It prints the plan and asks for confirmation. Without a terminal it needs `--yes`. Everything goes to `~/.agents/skills-archive/<date>/` with a `manifest.jsonl`, and nothing is deleted. Run `lint` again afterwards to see what is left, which is usually descriptions to rewrite.
 
+## Drex placement review
+
+The text lint can tell whether a description names a trigger. Whether a skill is really machine-only, house-wide, a coding preference, specific to one repository, or not worth keeping is a judgement, so the tool asks [Drex](https://console.nace.ai), Nace.AI's decision model, as a five-way choice: `computer`, `house`, `coding-preference`, `repository` or `none`. The skill's location is where it sits now: `~/.agents/skills` is `computer`, `templates/.agents/skills` in `Resnovas/.github` is `house`, and a repository's own `.agents/skills` is `repository` (or `computer`, when that folder is this computer's). Plugin skills, host copies and house skills seen from a synced repository are not reviewed.
+
+- **Key.** The tool reads `DREX_API_KEY` (or `NACE_API_KEY`), then `api_key` in `~/.drex/config.toml`, then the password of the `Drex API Key` item in the `AI Agents Vault` Proton Pass vault (`SKILLS_AUDIT_DREX_VAULT` and `SKILLS_AUDIT_DREX_ITEM` change the names). It never writes the key anywhere. Without a key, any unchecked skill is a `drex-unavailable` error.
+- **What is sent.** The skill's name, description, current location and the first 2000 characters of its body, with the rules and recent precedents. Nothing else from the repository.
+- **Cache.** Settled answers are kept in `~/.local/state/skills-audit/drex-cache.json`, keyed by the skill's content, its location and the prompt version. Each run sends only new or changed skills.
+- **Unsure.** Drex is sure when its top answer reaches 0.70 and leads the next by 0.20. Otherwise the tool asks a local agent: `claude -p --tools ""` (no tools), then `codex exec --sandbox read-only`. `SKILLS_AUDIT_AGENT=claude`, `codex` or `none` picks one. If neither answers, the skill fails with `placement-unsure` until someone runs `decide`.
+- **Learning.** Drex has no fine-tuning API, so it learns from precedents in the request. Every agent or `decide` answer is appended to `~/.local/state/skills-audit/precedents.jsonl`, and the newest 24 precedents, after the shared seed in `tools/skills-audit/precedents.jsonl`, go with every later request. To share a lesson with every machine, add it to the seed in `Resnovas/.github` `templates/tools/skills-audit/precedents.jsonl`.
+
+### The pre-commit hook
+
+`node --run setup` installs the house pre-commit hook. After `verify:static` and `test:affected`, it runs `check --staged` whenever a commit adds or changes files under `.agents/skills/<name>/` or `skills/<name>/`: the description lint plus the Drex review, for those skills only. Any error stops the commit, so no skill lands without Drex agreeing it is in the right place. A repository whose pre-commit hook is its own, such as the one that holds `~/.agents`, can call `node <checkout of Resnovas/.github>/tools/skills-audit/skills-audit.mjs check --staged` from it.
+
 ## What it scans
 
 - **Machine mode** looks in `~/.agents/skills`, `~/.config/agents/skills`, `~/.config/amp/skills`, `~/.claude/skills`, `~/.codex/skills`, `~/.gemini/config/skills`, `~/.cursor/skills` and the skills of installed Claude Code plugins (from `~/.claude/plugins/installed_plugins.json`). It reads the user-level rule files `~/.claude/CLAUDE.md`, `~/.agents/AGENTS.md`, `~/.codex/AGENTS.md`, `~/.config/amp/AGENTS.md` and `~/.gemini/GEMINI.md`.
@@ -91,7 +110,7 @@ Claude Code deletes old transcripts after `cleanupPeriodDays`. To keep a permane
 {
   "hooks": {
     "PostToolUse": [
-      { "matcher": "Skill", "hooks": [{ "type": "command", "command": "node /path/to/Resnovas/.github/scripts/skills-audit.mjs log-usage" }] }
+      { "matcher": "Skill", "hooks": [{ "type": "command", "command": "node /path/to/Resnovas/.github/tools/skills-audit/skills-audit.mjs log-usage" }] }
     ]
   }
 }

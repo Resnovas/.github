@@ -1,19 +1,4 @@
-/**
- * @file scripts/lib/skills-audit.mjs
- *
- * Copyright 2026 Jonathan Stevens trading as Resnovas. All rights reserved.
- * Licensed under the Fair Core License, Version 1.0, MIT Future License
- * (FCL-1.0-MIT); see LICENSE. You may not move, change, disable or circumvent
- * the licence key functionality, or modify any part of the software that the
- * licence key protects.
- *
- * Contributions are made under the Developer Certificate of Origin (DCO.md) and
- * the Contributing Guidelines (CONTRIBUTING.md), subject to the Code of Conduct
- * (CODE_OF_CONDUCT.md) and the Cooperation Commitment (COOPERATION_COMMITMENT.md).
- *
- * DELETING THIS NOTICE AUTOMATICALLY VOIDS YOUR LICENSE.
- */
-
+// Synced from Resnovas/.github templates/tools/skills-audit/lib/audit.mjs. Edit it there.
 // Cross-agent skills audit (RES-95). Every score here is a heuristic over text and
 // local logs, modelled on the claude-md-improver rubric. It finds candidates for a
 // human to review; it does not judge whether a skill's advice is correct.
@@ -21,7 +6,7 @@
 import { createHash } from 'node:crypto'
 import { appendFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
-import { formatProblems, houseSkills, moveEntry, placementProblems } from './skills-placement.mjs'
+import { formatProblems, houseSkills, moveEntry, placementCandidates, placementProblems } from './placement.mjs'
 
 /** Agent Skills spec limit for one description, in characters. */
 export const DESCRIPTION_CAP = 1024
@@ -391,7 +376,7 @@ export function lockedSkills(home) {
  * Run the whole audit and return a report object.
  *
  * @param options - `mode`, `home`, `cwd`, `now`, `sinceDays`, `budget`, `personalOnly` and `houseDir`, the house `templates/.agents/skills` folder.
- * @returns Skills with scores and recommendations, rule files with scores, budgets, usage totals and placement and lint problems.
+ * @returns Skills with scores and recommendations, rule files with scores, budgets, usage totals and placement and lint problems, plus a hidden `candidates` list for the Drex review.
  * @example
  * audit({ mode: 'machine', home: os.homedir(), cwd: process.cwd(), now: Date.now(), sinceDays: 90, budget: 15000, personalOnly: false, houseDir })
  */
@@ -405,7 +390,8 @@ export function audit({ mode, home, cwd, now, sinceDays, budget, personalOnly, h
   const flags = relateSkills(skills)
   const rules = ruleFiles({ mode, home, cwd })
   const texts = new Map(rules.map((path) => [path, readFileSync(path, 'utf8')]))
-  return {
+  const house = houseSkills(houseDir)
+  const report = {
     mode,
     sinceDays,
     usageEvents: events.length,
@@ -415,9 +401,12 @@ export function audit({ mode, home, cwd, now, sinceDays, budget, personalOnly, h
     })),
     rules: rules.map((path) => ({ path, ...scoreRuleFile(texts.get(path), { bases: [dirname(path), cwd], others: rules.filter((other) => other !== path).map((other) => texts.get(other)) }) })),
     budgets: descriptionBudget(skills, budget),
-    problems: placementProblems({ mode, home, cwd, skills, house: houseSkills(houseDir), uses: events.length ? counts : undefined }),
+    problems: placementProblems({ mode, home, cwd, skills, house, uses: events.length ? counts : undefined }),
     cwd,
   }
+  // The Drex review needs whole skill texts; keep them off the JSON report.
+  Object.defineProperty(report, 'candidates', { value: placementCandidates({ mode, home, cwd, skills, house }) })
+  return report
 }
 
 /**

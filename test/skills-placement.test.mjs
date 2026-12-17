@@ -21,8 +21,8 @@ import assert from 'node:assert/strict'
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { discoverSkills, skillRoots } from '../scripts/lib/skills-audit.mjs'
-import { applyCollapse, collapsePlan, formatProblems, houseSkills, lintSkill, moveEntry, placementProblems } from '../scripts/lib/skills-placement.mjs'
+import { discoverSkills, skillRoots } from '../tools/skills-audit/lib/audit.mjs'
+import { applyCollapse, collapsePlan, formatProblems, houseSkills, lintSkill, moveEntry, placementProblems } from '../tools/skills-audit/lib/placement.mjs'
 
 const good = 'Take over existing work. Use when the user asks to take over a PR, branch, or agent thread.'
 const write = (path, text) => {
@@ -71,7 +71,7 @@ test('house skills and coding preferences come from the template folder', () => 
   const found = houseSkills(house())
   assert.deepEqual([...found.names].sort(), ['coding-preferences', 'commit', 'effect', 'gitbutler', 'styleguide'])
   assert.deepEqual([...found.preferences], ['effect'])
-  assert.deepEqual(houseSkills(join(temp('none'), 'missing')), { names: new Set(), preferences: new Set() })
+  assert.deepEqual(houseSkills(join(temp('none'), 'missing'), ''), { names: new Set(), preferences: new Set() })
 })
 
 /** This computer: global skills, a house skill, copies on other agents, a link, a dangling link and a plugin. */
@@ -141,7 +141,7 @@ test('a collapse never overwrites an earlier archive and keeps links as links', 
   assert.throws(() => moveEntry(join(home, 'missing'), join(home, 'other')), /ENOENT/)
 })
 
-test('in the house repository, templates are linted and preferences stay inside coding-preferences', () => {
+test('in the house repository, templates are linted and a skill named for a preference is refused', () => {
   const templates = house()
   const cwd = dirname(dirname(dirname(templates)))
   for (const name of ['commit', 'effect', 'styleguide', 'coding-preferences']) write(join(cwd, '.agents/skills', name, 'SKILL.md'), readFileSync(join(templates, name, 'SKILL.md')))
@@ -158,14 +158,13 @@ test('in the house repository, templates are linted and preferences stay inside 
     'extra-location:extra/SKILL.md',
     'host-drift:local/SKILL.md',
     'host-only:orphan/SKILL.md',
-    'possible-preference:styleguide/SKILL.md',
     'preference-skill:effect/SKILL.md',
     'repo-skill-unused:local/SKILL.md',
   ])
   assert.ok(problems.find((problem) => problem.rule === 'preference-skill').file.includes('templates/.agents/skills/effect'))
   const text = formatProblems(problems, cwd)
   assert.match(text, /^\.agents\/skills\/local\/SKILL\.md:3: error \[description-trigger\]/m)
-  assert.match(text, /4 errors, 3 warnings\.\n$/)
+  assert.match(text, /4 errors, 2 warnings\.\n$/)
   assert.equal(formatProblems([], cwd), '')
 })
 

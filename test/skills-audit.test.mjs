@@ -26,13 +26,16 @@ import { fileURLToPath } from 'node:url'
 import {
   applyArchive, archivePlan, audit, brokenPaths, descriptionBudget, discoverSkills, display, fillerPhrases, formatReport, lockedSkills,
   logUsage, overlap, parseFrontMatter, relateSkills, ruleFiles, scoreRuleFile, scoreSkill, skillRoots, usageEvents,
-} from '../scripts/lib/skills-audit.mjs'
+} from '../tools/skills-audit/lib/audit.mjs'
 
-const cli = fileURLToPath(new URL('../scripts/skills-audit.mjs', import.meta.url))
+const cli = fileURLToPath(new URL('../tools/skills-audit/skills-audit.mjs', import.meta.url))
 const now = Date.parse('2026-12-17T12:00:00Z')
 const since = now - 90 * 86400000
 const recentTs = '2026-12-10T00:00:00.000Z'
 const houseDir = join(mkdtempSync(join(tmpdir(), 'skills-audit-house-')), 'templates/.agents/skills')
+mkdirSync(houseDir, { recursive: true })
+// The CLI never reaches Drex or Proton Pass from these tests; the Drex tests mock both.
+const offline = { SKILLS_AUDIT_PASS_CLI: '', DREX_API_KEY: '', NACE_API_KEY: '' }
 
 const write = (path, text) => {
   mkdirSync(dirname(path), { recursive: true })
@@ -252,7 +255,7 @@ test('the usage hook logs only Skill calls', () => {
 
 test('the command line reports, validates options, archives on confirmation and never fails the hook', () => {
   const { home, repo } = fixture()
-  const run = (args, input) => spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8', input, env: { ...process.env, SKILLS_AUDIT_HOME: home, SKILLS_AUDIT_HOUSE: houseDir } })
+  const run = (args, input) => spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8', input, env: { ...process.env, ...offline, SKILLS_AUDIT_HOME: home, SKILLS_AUDIT_HOUSE: houseDir } })
   assert.match(run(['--help']).stdout, /Usage:/)
   assert.equal(JSON.parse(run(['--json', '--repo', repo]).stdout).mode, 'repo')
   assert.equal(run(['--since', '0']).status, 2)
@@ -275,7 +278,7 @@ test('the command line reports, validates options, archives on confirmation and 
   assert.match(collapsed.stdout, /Collapse plan:\n {2}(?:move-and-link|archive-and-link): /)
   assert.match(run(['--collapse', '--yes']).stdout, /Nothing to move/)
   const clean = mkdtempSync(join(tmpdir(), 'skills-audit-clean-'))
-  assert.match(spawnSync(process.execPath, [cli, 'lint'], { encoding: 'utf8', env: { ...process.env, SKILLS_AUDIT_HOME: clean, SKILLS_AUDIT_HOUSE: houseDir } }).stdout, /No skill problems/)
+  assert.match(spawnSync(process.execPath, [cli, 'lint', '--no-drex'], { encoding: 'utf8', env: { ...process.env, ...offline, SKILLS_AUDIT_HOME: clean, SKILLS_AUDIT_HOUSE: houseDir } }).stdout, /No skill problems/)
   assert.equal(run(['log-usage'], JSON.stringify({ tool_name: 'Skill', tool_input: { skill: 'x' } })).status, 0)
   const blocked = mkdtempSync(join(tmpdir(), 'skills-audit-blocked-'))
   write(join(blocked, '.local/state/skills-audit'), 'a file where the state folder should be')
