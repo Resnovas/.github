@@ -19,8 +19,9 @@
 // human to review; it does not judge whether a skill's advice is correct.
 
 import { createHash } from 'node:crypto'
-import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync } from 'node:fs'
+import { appendFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
+import { formatProblems, houseSkills, moveEntry, placementProblems } from './skills-placement.mjs'
 
 /** Agent Skills spec limit for one description, in characters. */
 export const DESCRIPTION_CAP = 1024
@@ -119,7 +120,10 @@ export function discoverSkills(roots) {
     return {
       name: root.plugin ? `${root.plugin}:${name}` : name,
       description: fields.description ?? '',
+      fields,
       path: directory,
+      root: root.path,
+      link: lstatSync(directory).isSymbolicLink(),
       realPath: realpathSync(directory),
       platform: root.platform,
       managed: root.managed,
@@ -386,12 +390,12 @@ export function lockedSkills(home) {
 /**
  * Run the whole audit and return a report object.
  *
- * @param options - `mode`, `home`, `cwd`, `now`, `sinceDays`, `budget` and `personalOnly`.
- * @returns Skills with scores and recommendations, rule files with scores, budgets and usage totals.
+ * @param options - `mode`, `home`, `cwd`, `now`, `sinceDays`, `budget`, `personalOnly` and `houseDir`, the house `templates/.agents/skills` folder.
+ * @returns Skills with scores and recommendations, rule files with scores, budgets, usage totals and placement and lint problems.
  * @example
- * audit({ mode: 'machine', home: os.homedir(), cwd: process.cwd(), now: Date.now(), sinceDays: 90, budget: 15000, personalOnly: false })
+ * audit({ mode: 'machine', home: os.homedir(), cwd: process.cwd(), now: Date.now(), sinceDays: 90, budget: 15000, personalOnly: false, houseDir })
  */
-export function audit({ mode, home, cwd, now, sinceDays, budget, personalOnly }) {
+export function audit({ mode, home, cwd, now, sinceDays, budget, personalOnly, houseDir }) {
   const locked = new Set(personalOnly ? lockedSkills(home) : [])
   const roots = skillRoots({ mode, home, cwd }).filter((root) => !(personalOnly && root.managed))
   const skills = discoverSkills(roots).filter((skill) => !locked.has(skill.name))
@@ -411,6 +415,8 @@ export function audit({ mode, home, cwd, now, sinceDays, budget, personalOnly })
     })),
     rules: rules.map((path) => ({ path, ...scoreRuleFile(texts.get(path), { bases: [dirname(path), cwd], others: rules.filter((other) => other !== path).map((other) => texts.get(other)) }) })),
     budgets: descriptionBudget(skills, budget),
+    problems: placementProblems({ mode, home, cwd, skills, house: houseSkills(houseDir), uses: events.length ? counts : undefined }),
+    cwd,
   }
 }
 
@@ -440,6 +446,8 @@ export function formatReport(report) {
   }
   out.push('', 'Description budget per platform:')
   for (const entry of report.budgets) out.push(`  ${entry.platform}: ${entry.total}/${entry.budget}${entry.over ? '  OVER BUDGET' : ''}`)
+  const problems = formatProblems(report.problems, report.cwd)
+  if (problems) out.push('', 'Problems (placement and description lint):', problems.trimEnd())
   return `${out.join('\n')}\n`
 }
 
@@ -475,15 +483,7 @@ export function archivePlan(report, { home, date }) {
  */
 export function applyArchive(plan) {
   for (const move of plan) {
-    mkdirSync(dirname(move.to), { recursive: true })
-    try {
-      renameSync(move.from, move.to)
-    } catch (error) {
-      if (error.code !== 'EXDEV') throw error
-      // Across file systems, copy then remove; a link is recreated as a link.
-      cpSync(move.from, move.to, { recursive: true, verbatimSymlinks: true, dereference: false })
-      rmSync(move.from, { recursive: true })
-    }
+    moveEntry(move.from, move.to)
     appendFileSync(join(dirname(dirname(move.to)), 'manifest.jsonl'), `${JSON.stringify({ ...move, archivedAt: new Date().toISOString() })}\n`)
   }
   return plan

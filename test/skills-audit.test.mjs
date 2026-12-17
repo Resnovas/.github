@@ -32,6 +32,7 @@ const cli = fileURLToPath(new URL('../scripts/skills-audit.mjs', import.meta.url
 const now = Date.parse('2026-12-17T12:00:00Z')
 const since = now - 90 * 86400000
 const recentTs = '2026-12-10T00:00:00.000Z'
+const houseDir = join(mkdtempSync(join(tmpdir(), 'skills-audit-house-')), 'templates/.agents/skills')
 
 const write = (path, text) => {
   mkdirSync(dirname(path), { recursive: true })
@@ -188,7 +189,7 @@ test('locked skills accept object and array lockfiles', () => {
 
 test('a machine audit reports scores, budgets and personal-only scope', () => {
   const { home, repo } = fixture()
-  const options = { mode: 'machine', home, cwd: repo, now, sinceDays: 90, budget: 100, personalOnly: false }
+  const options = { mode: 'machine', home, cwd: repo, now, sinceDays: 90, budget: 100, personalOnly: false, houseDir }
   const report = audit(options)
   const find = (name, platform) => report.skills.find((item) => item.name === name && item.platform === platform)
   assert.equal(find('deploy', 'agents').uses, 5)
@@ -209,7 +210,7 @@ test('a machine audit reports scores, budgets and personal-only scope', () => {
 
 test('a repository audit without usage scores usage as unknown and keeps host mirrors', () => {
   const { repo } = fixture()
-  const report = audit({ mode: 'repo', home: mkdtempSync(join(tmpdir(), 'skills-audit-empty-')), cwd: repo, now, sinceDays: 30, budget: 15000, personalOnly: false })
+  const report = audit({ mode: 'repo', home: mkdtempSync(join(tmpdir(), 'skills-audit-empty-')), cwd: repo, now, sinceDays: 30, budget: 15000, personalOnly: false, houseDir })
   assert.equal(report.skills.every((item) => item.uses === undefined && item.recommendation === 'keep'), true)
   assert.deepEqual(report.rules[0].broken, ['docs/missing.md'])
   const text = formatReport(report)
@@ -223,7 +224,7 @@ test('a repository audit without usage scores usage as unknown and keeps host mi
 
 test('archiving moves unmanaged candidates, avoids collisions and records a manifest', () => {
   const { home, repo } = fixture()
-  const report = audit({ mode: 'machine', home, cwd: repo, now, sinceDays: 90, budget: 15000, personalOnly: false })
+  const report = audit({ mode: 'machine', home, cwd: repo, now, sinceDays: 90, budget: 15000, personalOnly: false, houseDir })
   report.skills.find((item) => item.name === 'tool:helper').recommendation = 'archive'
   const existing = join(home, '.agents/skills-archive/2026-12-17/agents/copy')
   mkdirSync(existing, { recursive: true })
@@ -251,17 +252,30 @@ test('the usage hook logs only Skill calls', () => {
 
 test('the command line reports, validates options, archives on confirmation and never fails the hook', () => {
   const { home, repo } = fixture()
-  const run = (args, input) => spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8', input, env: { ...process.env, SKILLS_AUDIT_HOME: home } })
+  const run = (args, input) => spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8', input, env: { ...process.env, SKILLS_AUDIT_HOME: home, SKILLS_AUDIT_HOUSE: houseDir } })
   assert.match(run(['--help']).stdout, /Usage:/)
   assert.equal(JSON.parse(run(['--json', '--repo', repo]).stdout).mode, 'repo')
   assert.equal(run(['--since', '0']).status, 2)
   assert.match(run(['--repo', repo, '--archive']).stderr, /machine mode only/)
   const refused = run(['--archive'], '')
   assert.equal(refused.status, 1)
-  assert.match(refused.stderr, /Refusing to archive/)
-  assert.match(run(['--archive', '--yes']).stdout, /Archived 3 skills/)
+  assert.match(refused.stderr, /Refusing to move skills/)
+  assert.match(run(['--archive', '--yes']).stdout, /Done: 3 steps/)
   assert.ok(existsSync(join(home, '.claude/skills/deploy/SKILL.md')))
-  assert.match(run(['--archive', '--yes']).stdout, /Nothing to archive/)
+  assert.match(run(['--archive', '--yes']).stdout, /Nothing to move/)
+  assert.equal(run(['extra']).status, 2)
+  assert.equal(run(['--archive', '--collapse']).status, 2)
+  const lint = run(['lint'])
+  assert.equal(lint.status, 1)
+  assert.match(lint.stdout, /error \[description-trigger\][\s\S]*\d+ errors, \d+ warnings\./)
+  assert.ok(Array.isArray(JSON.parse(run(['lint', '--json']).stdout)))
+  assert.equal(run([]).status, 1)
+  const collapsed = run(['--collapse', '--yes'])
+  assert.equal(collapsed.status, 0)
+  assert.match(collapsed.stdout, /Collapse plan:\n {2}(?:move-and-link|archive-and-link): /)
+  assert.match(run(['--collapse', '--yes']).stdout, /Nothing to move/)
+  const clean = mkdtempSync(join(tmpdir(), 'skills-audit-clean-'))
+  assert.match(spawnSync(process.execPath, [cli, 'lint'], { encoding: 'utf8', env: { ...process.env, SKILLS_AUDIT_HOME: clean, SKILLS_AUDIT_HOUSE: houseDir } }).stdout, /No skill problems/)
   assert.equal(run(['log-usage'], JSON.stringify({ tool_name: 'Skill', tool_input: { skill: 'x' } })).status, 0)
   const blocked = mkdtempSync(join(tmpdir(), 'skills-audit-blocked-'))
   write(join(blocked, '.local/state/skills-audit'), 'a file where the state folder should be')

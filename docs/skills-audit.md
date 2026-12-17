@@ -12,9 +12,59 @@ From a checkout of `Resnovas/.github`:
 | A personal machine, ignoring plugin and lockfile-managed skills (RES-93) | `node scripts/skills-audit.mjs --personal-only` |
 | A repository (RES-94) | `node scripts/skills-audit.mjs --repo .` |
 | Machine-readable output | add `--json` |
+| Only the problems, like a linter (exits 1 on any error) | `node scripts/skills-audit.mjs lint` (add `--repo .` for a repository) |
+| Put this machine's skills where they belong | `node scripts/skills-audit.mjs --collapse` |
 | Archive the candidates | `node scripts/skills-audit.mjs --archive` |
 
 Options: `--since <days>` sets the usage window (default 90). `--budget <chars>` sets the total description budget per platform (default 15000, an assumption: set it to each platform's documented cap when you know it).
+
+## The three locations
+
+A skill lives in exactly one of three places. If it fits none of them, it should not exist.
+
+| Location | Holds | Where |
+| --- | --- | --- |
+| This computer | Skills that only make sense on this machine, such as `cachyos-system` | `~/.agents/skills` only. Other agent folders (`~/.claude/skills`, `~/.codex/skills` and so on) only link into it. Never copied anywhere else. |
+| The house | Skills every repository uses often | `Resnovas/.github` `templates/.agents/skills`, synced into repositories. Never installed in a computer's global folders. Coding preferences are reference files inside the single `coding-preferences` skill, never skills of their own. |
+| This repository | Skills only this repository uses, and uses often | The repository's own `.agents/skills`. `.claude/skills` and other host folders are generated from it. |
+
+The tool checks every skill against this and reports each problem as `file:line: severity [rule] message`. Any error makes the command exit 1, so an agent running it knows it has to act. The house skill list comes from the `templates/.agents/skills` folder of the checkout the script runs from.
+
+| Rule | Severity | Meaning and fix |
+| --- | --- | --- |
+| `house-in-global` | error | A house skill is installed on this computer. `--collapse` archives it. |
+| `outside-global` | error | A skill on this computer is outside `~/.agents/skills`. `--collapse` moves it there and links it back, or archives the copy and links it to the existing one. If the copies differ, the message says to compare them first. |
+| `dangling-link` | error | A link points nowhere. `--collapse` removes it. |
+| `not-a-skill` | warning | A folder in `~/.agents/skills` has no `SKILL.md`, so agents ignore it. Move it out. |
+| `plugin-skill` | warning | A plugin's skills sit outside the three locations. Uninstall the plugin, or adopt the skill in one of the three locations. |
+| `host-only`, `host-drift` | error | A repository's host folder has a skill that has no `.agents/skills` source, or differs from its source. Edit the source and run `node tools/dev/surfaces.mjs sync`. |
+| `preference-skill` | error | A house skill has the same name as a `coding-preferences` reference. Fold it into that reference. |
+| `possible-preference` | warning | A house skill reads like a coding preference. Fold it in if it is one. |
+| `repo-skill-unused` | warning | A repository's own skill was not used in the window. Archive it, or make it a house skill. |
+| `extra-location` | warning | `Resnovas/.github` `skills/` is not one of the three locations. Move each skill, or remove it. |
+
+### Descriptions
+
+Every skill must be invokable by the agent and must say when to trigger it. The description lint finds the trigger in any of these shapes:
+
+- `Trigger this if the user says 'catch up' or 'catch me up'.`
+- `Take over existing work. Use when the user asks to take over a PR, branch, or agent thread, or requests a takeover.`
+- `... when the user asks ...`, `Load it whenever you ...`, or `... only when explicitly requested.`
+
+| Rule | Meaning |
+| --- | --- |
+| `description-missing`, `description-length` | No description, or more than 1024 characters. |
+| `description-trigger` | Nothing says when to trigger the skill. |
+| `description-trigger-vague` | The trigger names nothing concrete, such as `Use when needed.` |
+| `description-person` | The description starts in the first or second person. Write it in the third person. |
+| `agent-invokable` | `disable-model-invocation` is set. |
+| `name-format`, `name-folder` | The name is not lower-case words joined by hyphens, or does not match its folder. |
+
+In a synced repository, problems with house skills are warnings, because they can only be fixed in `Resnovas/.github`.
+
+### Collapsing this computer
+
+`--collapse` turns the machine-mode problems into a plan: archive house skills, move machine skills into `~/.agents/skills` and link them back, archive extra copies, and remove dangling links. It prints the plan and asks for confirmation. Without a terminal it needs `--yes`. Everything goes to `~/.agents/skills-archive/<date>/` with a `manifest.jsonl`, and nothing is deleted. Run `lint` again afterwards to see what is left, which is usually descriptions to rewrite.
 
 ## What it scans
 
