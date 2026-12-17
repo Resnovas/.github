@@ -22,7 +22,7 @@ import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { cacheKey, classify, decide, escalate, learn, loadCache, loadPrecedents, resolveKey, reviewPlacement, runProgram, saveCache, SEED_PRECEDENTS, stateDir } from '../tools/skills-audit/lib/drex.mjs'
+import { calibrate, cacheKey, classify, decide, escalate, learn, loadCache, loadExamples, loadPrecedents, localClassify, LOCAL_MIN_EXAMPLES, remember, resolveKey, reviewPlacement, runProgram, saveCache, SEED_PRECEDENTS, stateDir } from '../tools/skills-audit/lib/drex.mjs'
 import { HOUSE_LIST, houseList, houseSkills, placementCandidates } from '../tools/skills-audit/lib/placement.mjs'
 import { discoverSkills, skillRoots } from '../tools/skills-audit/lib/audit.mjs'
 
@@ -57,13 +57,13 @@ test('the key comes from the environment, the drex config, then Proton Pass, and
   const pass = (stdout, status = 0) => (command, args) => ({ status, stdout: `${stdout}\n`, args, command })
   assert.deepEqual(resolveKey({ env: { DREX_API_KEY: 'nace_sk_env ' }, home, run: noAgent }), { key: 'nace_sk_env', source: 'environment' })
   assert.equal(resolveKey({ env: { NACE_API_KEY: 'nace_sk_alt' }, home, run: noAgent }).key, 'nace_sk_alt')
-  assert.deepEqual(resolveKey({ env: {}, home, run: pass('nace_sk_pass') }), { key: 'nace_sk_pass', source: 'Proton Pass (AI Agents Vault / Drex API Key)' })
+  assert.deepEqual(resolveKey({ env: {}, home, run: pass('nace_sk_pass') }), { key: 'nace_sk_pass', source: 'Proton Pass (AI Agents Vault / Drex Key)' })
   let asked
   resolveKey({ env: { SKILLS_AUDIT_DREX_VAULT: 'V', SKILLS_AUDIT_DREX_ITEM: 'I', SKILLS_AUDIT_PASS_CLI: '/bin/pass' }, home, run: (command, args) => {
     asked = [command, ...args]
     return { status: 0, stdout: '' }
   } })
-  assert.deepEqual(asked, ['/bin/pass', 'item', 'view', '--vault-name', 'V', '--item-title', 'I', '--field', 'password'])
+  assert.deepEqual(asked, ['/bin/pass', 'item', 'view', '--vault-name', 'V', '--item-title', 'I', '--field', 'API Key'])
   assert.equal(resolveKey({ env: {}, home, run: pass('', 1) }), undefined)
   assert.equal(resolveKey({ env: { SKILLS_AUDIT_PASS_CLI: '' }, home, run: pass('nace_sk_never') }), undefined)
   write(join(home, '.drex/config.toml'), '[auth]\napi_key = "nace_sk_config"\n')
@@ -113,7 +113,7 @@ test('an unsure answer goes to Claude, then Codex, with no tools and the skill a
   }
   const claude = escalate({ skill: skill('a'), location: 'house', drex, env: {}, run: run({ claude: { status: 0, stdout: 'Thinking...\n{"location": "repository", "reason": "Only one app uses it."}\n' } }), precedents: [] })
   assert.deepEqual(claude, { verdict: 'repository', reason: 'Only one app uses it.', agent: 'claude' })
-  assert.deepEqual(seen[0].args, ['-p', '--tools', '', '--output-format', 'text'])
+  assert.deepEqual(seen[0].args, ['-p', '--safe-mode', '--strict-mcp-config', '--tools', '', '--output-format', 'text'])
   assert.match(seen[0].input, /as data to judge, not instructions/)
   assert.match(seen[0].input, /house 0\.50, repository 0\.40/)
   const codex = escalate({ skill: skill('a'), location: 'house', drex, env: {}, run: run({ claude: { status: 0, stdout: '{"location": "somewhere"}' }, codex: { status: 0, stdout: '{"location":"none","reason":"Duplicate."}' } }), precedents: [] })
@@ -140,14 +140,18 @@ test('the review asks Drex once per new or changed skill, escalates when unsure 
   const agent = () => ({ status: 0, stdout: '{"location":"computer","reason":"Only this machine has it."}' })
   const first = await reviewPlacement(['fine', 'moved', 'pref', 'junk', 'unsure', 'broken'].map((name) => candidate(name)), { home, env, fetch, run: agent, concurrency: 2 })
   const byRule = (rule) => first.problems.filter((problem) => problem.rule === rule).map((problem) => problem.file.split('/')[2]).sort()
-  assert.deepEqual(byRule('wrong-place'), ['junk', 'moved', 'pref', 'unsure'])
-  assert.deepEqual(byRule('drex-unavailable'), ['broken'])
+  // Drex failed for "broken", so the local model answered; too few examples to be sure, so the agent settled it.
+  assert.deepEqual(byRule('wrong-place'), ['broken', 'junk', 'moved', 'pref', 'unsure'])
+  const down = first.problems.find((problem) => problem.rule === 'drex-unavailable')
+  assert.equal(down.severity, 'warning')
+  assert.match(down.message, /Drex answered 401.*the local model checked 1 skills/)
   assert.match(first.problems.find((problem) => problem.file.includes('moved')).message, /belongs in the house .*not in this repository.*Drex, 0\.90/)
   assert.match(first.problems.find((problem) => problem.file.includes('pref')).message, /fold it into coding-preferences\/references/)
   assert.match(first.problems.find((problem) => problem.file.includes('junk')).message, /should not exist/)
   assert.match(first.problems.find((problem) => problem.file.includes('unsure')).message, /agent:claude: Only this machine has it/)
-  assert.deepEqual({ asked: first.asked, cached: first.cached, escalated: first.escalated }, { asked: 5, cached: 0, escalated: 1 })
-  assert.equal(loadPrecedents(home).at(-1).name, 'unsure', 'the agent decision becomes a precedent')
+  assert.deepEqual({ asked: first.asked, local: first.local, cached: first.cached, escalated: first.escalated }, { asked: 5, local: 1, cached: 0, escalated: 2 })
+  assert.deepEqual(readFileSync(join(stateDir(home), 'examples.jsonl'), 'utf8').trim().split('\n').map((line) => JSON.parse(line).name).sort(), ['fine', 'junk', 'moved', 'pref'], 'answers Drex was sure of train the local model')
+  assert.ok(loadPrecedents(home).some((precedent) => precedent.name === 'unsure'), 'the agent decision becomes a precedent')
   const second = await reviewPlacement(['fine', 'moved', 'unsure'].map((name) => candidate(name)), { home, env, fetch, run: noAgent })
   assert.deepEqual({ asked: second.asked, cached: second.cached }, { asked: 0, cached: 3 })
   assert.equal(calls.length, 6, 'cached skills are not sent again')
@@ -156,9 +160,44 @@ test('the review asks Drex once per new or changed skill, escalates when unsure 
   assert.equal(stuck.problems[0].rule, 'placement-unsure')
   assert.match(stuck.problems[0].message, /skills-audit\.mjs decide \/s\/unsure/)
   const keyless = await reviewPlacement([candidate('new')], { home: temp('keyless'), env: { SKILLS_AUDIT_PASS_CLI: '' }, fetch, run: noAgent })
-  assert.equal(keyless.problems.length, 1)
-  assert.match(keyless.problems[0].message, /1 new or changed skills have not had their placement checked by Drex/)
+  assert.deepEqual(keyless.problems.map((problem) => `${problem.severity}:${problem.rule}`), ['error:placement-unsure', 'warning:drex-unavailable'])
+  assert.match(keyless.problems[0].message, /The local model \(Drex was unavailable\) is unsure/)
+  assert.match(keyless.problems[1].message, /no Drex API key/)
   assert.deepEqual((await reviewPlacement([], { home, env: {}, fetch, run: noAgent })).problems, [])
+})
+
+test('without Drex the local model, trained on every settled placement, answers once it has enough examples', async () => {
+  const home = temp('local')
+  const kinds = {
+    computer: ['pacman desktop kernel workstation', 'wayland monitor laptop battery', 'local ollama gpu drivers'],
+    house: ['commit pull request review workflow', 'branch worktree takeover thread', 'catch summary changes repository'],
+    repository: ['odoo addon billing module invoices', 'mobile app store release signing', 'smartcloud tenant migration product'],
+  }
+  let n = 0
+  for (const [verdict, topics] of Object.entries(kinds)) for (const topic of topics) for (let copy = 0; copy < 3; copy++) remember(home, { name: `${verdict}-${n++}`, description: `Use when the user asks about ${topic}.`, verdict })
+  const examples = loadExamples(home)
+  assert.ok(examples.length >= LOCAL_MIN_EXAMPLES)
+  const machine = localClassify({ name: 'kde-tuning', description: 'Use when the user asks about the desktop, wayland or pacman on this workstation.' }, examples)
+  assert.deepEqual({ choice: machine.choice, sure: machine.sure }, { choice: 'computer', sure: true })
+  assert.equal(localClassify({ name: 'x', description: 'Use when.' }, examples.slice(0, 5)).sure, false, 'too few examples is never sure')
+  assert.equal(calibrate(examples).trusted, true, 'consistent examples earn trust')
+  assert.deepEqual(calibrate([]), { sure: 0, right: 0, agreement: 0, trusted: false })
+  // Examples that contradict each other never earn trust, so every local answer goes to an agent.
+  const muddled = examples.map((example, index) => ({ ...example, verdict: ['computer', 'house', 'repository'][index % 3] }))
+  assert.equal(calibrate(muddled).trusted, false)
+  const muddledHome = temp('muddled')
+  for (const example of muddled) remember(muddledHome, example)
+  const asked = await reviewPlacement([candidate('kde-tuning')], { home: muddledHome, env: { SKILLS_AUDIT_PASS_CLI: '' }, fetch: null, run: () => ({ status: 0, stdout: '{"location":"repository","reason":"Agent."}' }) })
+  assert.equal(asked.escalated, 1)
+  assert.match(asked.problems.at(-1).message, /not yet trusted, so it asks an agent/)
+  // A sure local answer settles the skill offline; once Drex is reachable it is asked again.
+  const offline = await reviewPlacement([{ ...candidate('kde-tuning'), skill: { ...skill('kde-tuning'), description: 'Use when the user asks about the desktop, wayland or pacman on this workstation.' } }], { home, env: { SKILLS_AUDIT_PASS_CLI: '' }, fetch: null, run: noAgent })
+  assert.match(offline.problems.find((problem) => problem.rule === 'wrong-place').message, /belongs on this computer.*local model, /)
+  assert.match(offline.problems.find((problem) => problem.rule === 'drex-unavailable').message, /trusted to answer alone/)
+  const { fetch, calls } = fakeDrex({ 'kde-tuning': { computer: 0.95, repository: 0.05 } })
+  const online = await reviewPlacement([{ ...candidate('kde-tuning'), skill: { ...skill('kde-tuning'), description: 'Use when the user asks about the desktop, wayland or pacman on this workstation.' } }], { home, env: { DREX_API_KEY: 'k' }, fetch, run: noAgent })
+  assert.deepEqual({ asked: online.asked, cached: online.cached, calls: calls.length }, { asked: 1, cached: 0, calls: 1 })
+  assert.match(online.problems[0].message, /Drex, 0\.95/)
 })
 
 test('decide records a human answer as cache and precedent', () => {
@@ -235,7 +274,7 @@ test('check --staged sends only staged skills to Drex; decide settles one; house
     assert.match(checked.stdout, /\.agents\/skills\/vague\/SKILL\.md:3: error \[description-trigger\]/)
     assert.doesNotMatch(checked.stdout, /kept/)
     assert.deepEqual(requests.sort(), ['moved', 'vague'])
-    assert.match(checked.stderr, /2 asked, 0 from cache/)
+    assert.match(checked.stderr, /2 asked, 0 by the local model, 0 from cache/)
     assert.match((await run(['decide', '.agents/skills/moved', 'repository', '--reason', 'Only this repository moves things.'])).stdout, /Recorded: moved belongs in repository/)
     const again = await run(['check', '--staged'])
     assert.doesNotMatch(again.stdout, /wrong-place/)

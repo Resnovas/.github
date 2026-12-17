@@ -121,7 +121,7 @@ report.problems = problems
 const errors = problems.filter((problem) => problem.severity === 'error').length
 if (command !== 'report') process.stdout.write(values.json ? `${JSON.stringify(problems, null, 2)}\n` : formatProblems(problems, report.cwd) || 'No skill problems.\n')
 else process.stdout.write(values.json ? `${JSON.stringify(report, null, 2)}\n` : formatReport(report))
-if (review && !values.json) console.error(`Drex placement review: ${review.asked} asked, ${review.cached} from cache, ${review.escalated} settled by an agent.`)
+if (review && !values.json) console.error(`Drex placement review: ${review.asked} asked, ${review.local} by the local model, ${review.cached} from cache, ${review.escalated} settled by an agent.`)
 
 const date = new Date().toISOString().slice(0, 10)
 const plan = values.collapse ? collapsePlan(report.problems, { home, date }) : values.archive ? archivePlan(report, { home, date }) : undefined

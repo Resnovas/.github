@@ -61,11 +61,12 @@ export function resolveKey({ env, home, run }) {
   const configured = existsSync(config) && /^\s*api_key\s*=\s*["']([^"']+)["']/m.exec(readFileSync(config, 'utf8'))
   if (configured) return { key: configured[1].trim(), source: '~/.drex/config.toml' }
   const vault = env.SKILLS_AUDIT_DREX_VAULT || 'AI Agents Vault'
-  const item = env.SKILLS_AUDIT_DREX_ITEM || 'Drex API Key'
+  const item = env.SKILLS_AUDIT_DREX_ITEM || 'Drex Key'
+  const field = env.SKILLS_AUDIT_DREX_FIELD || 'API Key'
   // An empty SKILLS_AUDIT_PASS_CLI turns the Proton Pass lookup off.
   const passCli = env.SKILLS_AUDIT_PASS_CLI ?? 'pass-cli'
   if (!passCli) return undefined
-  const pass = run(passCli, ['item', 'view', '--vault-name', vault, '--item-title', item, '--field', 'password'], { timeout: 30_000 })
+  const pass = run(passCli, ['item', 'view', '--vault-name', vault, '--item-title', item, '--field', field], { timeout: 30_000 })
   const key = pass.status === 0 ? pass.stdout.trim() : ''
   return key ? { key, source: `Proton Pass (${vault} / ${item})` } : undefined
 }
@@ -195,7 +196,7 @@ export function escalate({ skill, location, drex, env, run, precedents }) {
   const preferred = env.SKILLS_AUDIT_AGENT
   if (preferred === 'none') return undefined
   const agents = {
-    claude: () => run('claude', ['-p', '--tools', '', '--output-format', 'text'], { input: prompt }),
+    claude: () => run('claude', ['-p', '--safe-mode', '--strict-mcp-config', '--tools', '', '--output-format', 'text'], { input: prompt }),
     codex: () => run('codex', ['exec', '--sandbox', 'read-only', '--skip-git-repo-check', '-'], { input: prompt }),
   }
   for (const agent of preferred && preferred in agents ? [preferred] : Object.keys(agents)) {
@@ -220,67 +221,193 @@ const verdictMessage = (verdict, location, basis) => {
   return `belongs ${where[verdict]}, not ${where[location]}; move it there (${basis})`
 }
 
+// The local model is the fallback when Drex cannot be reached: a naive Bayes classifier over the
+// words of every settled placement (the shared seed, agent and human precedents, and every answer
+// Drex was sure of). It retrains on each run from those files, so it improves as Drex, the agents
+// and people settle more skills. It only counts as sure with enough examples behind its answer.
+const STOP = new Set(['the', 'and', 'for', 'use', 'when', 'with', 'this', 'that', 'user', 'asks', 'from', 'into', 'are', 'its', 'any', 'not', 'skill', 'trigger', 'about', 'what', 'how', 'who', 'you', 'your', 'one', 'all'])
+const words = (text) => (text.toLowerCase().match(/[a-z][a-z0-9-]{2,}/g) ?? []).filter((word) => !STOP.has(word))
+/** The local model answers alone only with this many examples in all, and this many for its answer. */
+export const LOCAL_MIN_EXAMPLES = 20
+export const LOCAL_MIN_LABEL = 3
+
 /**
- * Review the placement of each candidate with Drex, from the cache where possible.
+ * Keep an answer Drex was sure of as a training example for the local model.
+ *
+ * @param home - Home folder holding the state directory.
+ * @param example - `name`, `description` and `verdict`.
+ * @example
+ * remember(os.homedir(), { name: 'x', description: 'Use when ...', verdict: 'house' })
+ */
+export function remember(home, example) {
+  mkdirSync(stateDir(home), { recursive: true })
+  appendFileSync(join(stateDir(home), 'examples.jsonl'), `${JSON.stringify({ ...example, at: new Date().toISOString() })}\n`)
+}
+
+/**
+ * Every settled placement the local model trains on: seed, precedents and Drex's sure answers.
+ *
+ * @param home - Home folder holding the state directory.
+ * @returns Examples with `name`, `description` and `verdict`.
+ * @example
+ * loadExamples(os.homedir()).length
+ */
+export function loadExamples(home) {
+  return [SEED_PRECEDENTS, join(stateDir(home), 'precedents.jsonl'), join(stateDir(home), 'examples.jsonl')].flatMap(readLines).filter((example) => example.verdict in LOCATIONS)
+}
+
+/**
+ * Classify a skill with the local model, in the same shape as {@link classify}.
+ *
+ * @param skill - Skill with `name`, `description` and `body`.
+ * @param examples - Result of {@link loadExamples}.
+ * @returns `choice`, `confidence`, `margin`, `probabilities` and `sure`.
+ * @example
+ * localClassify(skill, loadExamples(os.homedir())).choice
+ */
+export function localClassify(skill, examples) {
+  const labels = Object.keys(LOCATIONS)
+  const counts = Object.fromEntries(labels.map((label) => [label, { docs: 0, total: 0, words: new Map() }]))
+  const vocabulary = new Set()
+  for (const example of examples) {
+    const bucket = counts[example.verdict]
+    bucket.docs++
+    for (const word of words(`${example.name.replace(/-/g, ' ')} ${example.description}`)) {
+      vocabulary.add(word)
+      bucket.total++
+      bucket.words.set(word, (bucket.words.get(word) ?? 0) + 1)
+    }
+  }
+  const tokens = words(`${skill.name.replace(/-/g, ' ')} ${skill.description}`)
+  const scores = labels.map((label) => {
+    const bucket = counts[label]
+    const prior = Math.log((bucket.docs + 1) / (examples.length + labels.length))
+    return tokens.reduce((score, word) => score + Math.log(((bucket.words.get(word) ?? 0) + 1) / (bucket.total + vocabulary.size + 1)), prior)
+  })
+  const top = Math.max(...scores)
+  const weights = scores.map((score) => Math.exp(score - top))
+  const sum = weights.reduce((a, b) => a + b, 0)
+  const probabilities = Object.fromEntries(labels.map((label, index) => [label, weights[index] / sum]))
+  const ranked = Object.entries(probabilities).sort((a, b) => b[1] - a[1])
+  const [choice, confidence] = ranked[0]
+  const margin = confidence - ranked[1][1]
+  const enough = examples.length >= LOCAL_MIN_EXAMPLES && counts[choice].docs >= LOCAL_MIN_LABEL
+  return { choice, confidence, margin, probabilities, sure: enough && confidence >= SURE && margin >= MARGIN }
+}
+
+/** The local model answers alone only after it is right this often on its own sure answers, over at least TRUST_MIN of them. */
+export const TRUST = 0.9
+export const TRUST_MIN = 10
+
+/**
+ * Measure the local model against the settled placements it has not seen: each example is
+ * classified by a model trained on all the others. Its sure answers are trusted only when they
+ * have been right often enough, so it earns independence as Drex, agents and people add examples.
+ *
+ * @param examples - Result of {@link loadExamples}.
+ * @returns `sure` answers given, how many were `right`, `agreement` over all examples and whether it is `trusted`.
+ * @example
+ * calibrate(loadExamples(os.homedir())).trusted
+ */
+export function calibrate(examples) {
+  let sure = 0
+  let right = 0
+  let agreed = 0
+  examples.forEach((example, index) => {
+    const answer = localClassify(example, examples.filter((_, other) => other !== index))
+    if (answer.choice === example.verdict) agreed++
+    if (answer.sure) {
+      sure++
+      if (answer.choice === example.verdict) right++
+    }
+  })
+  return { sure, right, agreement: examples.length ? agreed / examples.length : 0, trusted: sure >= TRUST_MIN && right / sure >= TRUST }
+}
+
+/**
+ * Review the placement of each candidate with Drex, from the cache where possible. When Drex
+ * cannot be reached the local model answers, and an answer it is unsure of goes to an agent.
  *
  * @param candidates - `{ skill, location, file, line }` from `placementCandidates`.
  * @param options - `home`, `env`, `fetch`, `run` and `concurrency`.
- * @returns `problems` in the linter's shape, and counts of `asked`, `cached` and `escalated` skills.
+ * @returns `problems` in the linter's shape, counts of `asked`, `local`, `cached` and `escalated` skills, and the local model's `calibration` when it was used.
  * @example
  * await reviewPlacement(candidates, { home, env: process.env, fetch, run: runProgram })
  */
 export async function reviewPlacement(candidates, { home, env, fetch, run, concurrency = 4 }) {
   const cache = loadCache(home)
   const problems = []
-  const stats = { asked: 0, cached: 0, escalated: 0 }
+  const stats = { asked: 0, local: 0, cached: 0, escalated: 0 }
   const settled = []
+  const hitOf = (candidate) => cache.get(cacheKey(candidate.skill.hash, candidate.location))
+  // A local answer stands in for Drex only until Drex can be reached again.
+  const key = candidates.some((candidate) => !hitOf(candidate) || hitOf(candidate).source === 'local') ? resolveKey({ env, home, run }) : undefined
   const pending = candidates.filter((candidate) => {
-    const hit = cache.get(cacheKey(candidate.skill.hash, candidate.location))
-    if (hit) {
+    const hit = hitOf(candidate)
+    if (hit && !(hit.source === 'local' && key)) {
       stats.cached++
       settled.push({ candidate, ...hit })
+      return false
     }
-    return !hit
+    return true
   })
-  const key = pending.length ? resolveKey({ env, home, run }) : undefined
-  if (pending.length && !key) {
-    problems.push({ severity: 'error', rule: 'drex-unavailable', file: pending[0].file, line: pending[0].line, message: `${pending.length} new or changed skills have not had their placement checked by Drex. Set DREX_API_KEY, or store the key as the password of "Drex API Key" in the "AI Agents Vault" Proton Pass vault, then rerun` })
-    return { problems, ...stats }
-  }
   const precedents = loadPrecedents(home)
+  const examples = loadExamples(home)
+  let trust
+  const unreachable = new Set()
   const queue = [...pending]
   const worker = async () => {
     for (let candidate = queue.shift(); candidate; candidate = queue.shift()) {
       const { skill, location, file, line } = candidate
-      let drex
-      try {
-        drex = await classify({ skill, location, key: key.key, fetch, precedents, url: env.SKILLS_AUDIT_DREX_URL || DREX_URL })
-        stats.asked++
-      } catch (error) {
-        problems.push({ severity: 'error', rule: 'drex-unavailable', file, line, message: `Drex could not check this skill: ${error.message}` })
-        continue
+      let answer
+      let via = 'drex'
+      if (key) {
+        try {
+          answer = await classify({ skill, location, key: key.key, fetch, precedents, url: env.SKILLS_AUDIT_DREX_URL || DREX_URL })
+          stats.asked++
+        } catch (error) {
+          unreachable.add(error.message)
+        }
+      } else {
+        unreachable.add('no Drex API key')
       }
-      let entry = { verdict: drex.choice, source: 'drex', confidence: Number(drex.confidence.toFixed(3)), at: new Date().toISOString() }
-      if (!drex.sure) {
-        const decided = escalate({ skill, location, drex, env, run, precedents })
+      if (!answer) {
+        // Calibrated once per run, and only when the local model is needed.
+        trust ??= calibrate(examples)
+        const local = localClassify(skill, examples)
+        answer = { ...local, sure: local.sure && trust.trusted }
+        via = 'local'
+        stats.local++
+        stats.calibration = trust
+      }
+      const at = new Date().toISOString()
+      let entry = { verdict: answer.choice, source: via, confidence: Number(answer.confidence.toFixed(3)), at }
+      if (answer.sure && via === 'drex') remember(home, { name: skill.name, description: skill.description, verdict: answer.choice })
+      if (!answer.sure) {
+        const decided = escalate({ skill, location, drex: answer, env, run, precedents })
         if (!decided) {
-          problems.push({ severity: 'error', rule: 'placement-unsure', file, line, message: `Drex is unsure where this skill belongs (${odds(drex.probabilities)}) and no Claude or Codex agent could settle it. Decide with \`node tools/skills-audit/skills-audit.mjs decide ${skill.path} <${Object.keys(LOCATIONS).join('|')}> --reason "..."\`` })
+          problems.push({ severity: 'error', rule: 'placement-unsure', file, line, message: `${via === 'drex' ? 'Drex' : 'The local model (Drex was unavailable)'} is unsure where this skill belongs (${odds(answer.probabilities)}) and no Claude or Codex agent could settle it. Decide with \`node tools/skills-audit/skills-audit.mjs decide ${skill.path} <${Object.keys(LOCATIONS).join('|')}> --reason "..."\`` })
           continue
         }
         stats.escalated++
-        entry = { verdict: decided.verdict, source: `agent:${decided.agent}`, reason: decided.reason, at: entry.at }
-        // The agent's answer is what Drex should have said: keep it as a precedent for every later request.
-        learn(home, { name: skill.name, description: skill.description, verdict: decided.verdict, reason: decided.reason, source: entry.source, drex: odds(drex.probabilities) })
+        entry = { verdict: decided.verdict, source: `agent:${decided.agent}`, reason: decided.reason, at }
+        // The agent's answer is what the classifier should have said: keep it as a precedent for every later request.
+        learn(home, { name: skill.name, description: skill.description, verdict: decided.verdict, reason: decided.reason, source: entry.source, [via]: odds(answer.probabilities) })
       }
       cache.set(cacheKey(skill.hash, location), entry)
       settled.push({ candidate, ...entry })
     }
   }
   await Promise.all(Array.from({ length: Math.min(concurrency, queue.length) }, worker))
-  if (stats.asked) saveCache(home, cache)
+  if (pending.length) saveCache(home, cache)
+  if (unreachable.size) {
+    const first = pending[0]
+    problems.push({ severity: 'warning', rule: 'drex-unavailable', file: first.file, line: first.line, message: `Drex could not be reached (${[...unreachable].join('; ').slice(0, 300)}), so the local model checked ${stats.local} skills (right on ${stats.calibration.right} of its ${stats.calibration.sure} sure answers on unseen examples; ${stats.calibration.trusted ? 'trusted to answer alone' : 'not yet trusted, so it asks an agent'}); they go to Drex once it is available. For the key, set DREX_API_KEY or keep it in the "API Key" field of "Drex Key" in the "AI Agents Vault" Proton Pass vault` })
+  }
+  const label = { drex: 'Drex', local: 'local model' }
   for (const { candidate, verdict, source, confidence, reason } of settled) {
     if (verdict === candidate.location) continue
-    const basis = source === 'drex' ? `Drex, ${confidence.toFixed(2)}` : `${source}${reason ? `: ${reason}` : ''}`
+    const basis = source in label ? `${label[source]}, ${confidence.toFixed(2)}` : `${source}${reason ? `: ${reason}` : ''}`
     problems.push({ severity: 'error', rule: 'wrong-place', file: candidate.file, line: candidate.line, message: verdictMessage(verdict, candidate.location, basis) })
   }
   return { problems, ...stats }
