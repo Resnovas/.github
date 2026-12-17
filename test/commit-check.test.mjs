@@ -182,6 +182,22 @@ test('an AI co-author names the model, and host attribution lines are rejected',
   assert.match(hosted, /emoji/)
 })
 
+test('a commit that declares AI assistance credits the tool as a co-author', () => {
+  const agent = { name: 'ResnovasLtd', email: '112868664+ResnovasLtd@users.noreply.github.com' }
+  const signedAgent = `Signed-off-by: ${agent.name} <${agent.email}>`
+  const assisted = 'Assisted-by: claude-code:claude-opus-5-5'
+  const credit = 'Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>'
+  // The shape that reached a pull request and failed AI-02 there.
+  assert.match(checkMessage(`feat: x\n\n${assisted}\n${signedAgent}`, agent).join('\n'), /Assisted-by is present but no Co-authored-by credits the AI tool/)
+  // A human co-author is not the AI credit.
+  assert.match(checkMessage(`feat: x\n\nCo-authored-by: Jane Doe <jane@example.com>\n${assisted}\n${signedAgent}`, agent).join('\n'), /no Co-authored-by credits the AI tool/)
+  assert.deepEqual(checkMessage(`feat: x\n\n${credit}\n${assisted}\n${signedAgent}`, agent), [])
+  assert.deepEqual(checkMessage(`feat: x\n\n${assisted}\nCo-authored-by: OpenAI GPT-6.2 Sol <openai@ai.invalid>\n${signedAgent}`, agent), [])
+  // No declared assistance: nothing to pair, as before.
+  assert.deepEqual(checkMessage(`feat: x\n\n${signed}`, human), [])
+  assert.deepEqual(checkMessage(`feat: x\n\n${credit}\n${signed}`, human), [])
+})
+
 test('long dashes fail in the message and in added staged lines, outside generated paths', () => {
   assert.match(checkMessage(`fix: x \u2014 again\n\n${signed}`, human).join('\n'), /em or en dash/)
   const diff = [

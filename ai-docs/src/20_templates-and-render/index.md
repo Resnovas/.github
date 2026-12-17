@@ -7,7 +7,7 @@ repository. Rendering does three things:
    (`scripts/lib/render.mjs`). An unknown key throws, naming the template, so a
    blank copyright holder or contact address can never ship; `{{KEY:-default}}`
    renders the default instead, for an optional per-repository value such as
-   `PROJECT_TYPE`. Keys are upper snake case. Avoid a literal `{{UPPER}}` in a template for any other reason.
+   `PROJECT_TYPE` or `AGENT_IDENTITY`. Keys are upper snake case. Avoid a literal `{{UPPER}}` in a template for any other reason.
 2. **Merges managed blocks.** A template with a `house:managed:begin` and
    `house:managed:end` pair is extendable: only the lines between the markers
    are replaced, and everything the repository added around them is kept

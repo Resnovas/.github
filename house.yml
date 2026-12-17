@@ -4,7 +4,7 @@
 # templates are rendered. The root of this repository is rendered from these
 # values. Other repositories are rendered by smartcloud's sync from sync.values
 # in smartcloud/house.yml, which holds the same keys and values apart from
-# REPOSITORY, HOUSE_EXCLUDE and the organisation keys below (test/values.test.mjs
+# REPOSITORY, HOUSE_EXCLUDE, AGENT_IDENTITY and the organisation keys below (test/values.test.mjs
 # checks). The organisation keys (ORG_NAME, LEGAL_HOLDER, PACKAGE_SCOPE,
 # CONDUCT_CONTACT, SPONSORS) are left out of the preset so a repository of
 # another organisation can set its own in its sync.values; the templates write
@@ -46,6 +46,15 @@ MAINTAINERS: TGTGamer
 # in GOVERNANCE.md, DCO.md, AI_POLICY.md and APPROVAL_POLICY.md. Must match
 # roles.trustedBots in smartcloud/house.yml.
 TRUSTED_BOTS: dependabot[bot], renovate[bot], github-actions[bot], resnovas-smartcloud[bot]
+
+# The agent machine user this repository opts in to (AI-03, docs/agent-identity.md):
+# ResnovasLtd for Resnovas repositories, EventivaLtd for repositories still in the
+# Eventiva organisation. Optional and per repository: the templates write
+# {{AGENT_IDENTITY:-none}}, so a synced repository with no value, Climb and personal
+# repositories included, gets no bot identity. Another repository opts in under
+# sync.values in its own .github/smartcloud.yml; it is not in the preset because a
+# preset value would apply to every repository. Only this repository sets it here.
+AGENT_IDENTITY: ResnovasLtd
 
 # Template paths this repository keeps its own copy of instead of syncing,
 # for example LICENSE when a dependency requires a different licence.
