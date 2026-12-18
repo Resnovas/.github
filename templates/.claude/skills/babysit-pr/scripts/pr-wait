@@ -209,18 +209,22 @@ def lock(repo: str, pr: int) -> Any:
     STATE_DIR.mkdir(parents=True, exist_ok=True)
     handle = open(STATE_DIR / f"{repo.replace('/', '__')}__{pr}.lock", "a+")
     try:
-        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except BlockingIOError:
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            handle.seek(0)
+            pid = handle.read().strip() or "unknown"
+            fail(
+                f"pid {pid} already watches {repo}#{pr}, so this watcher exits to avoid "
+                f"duplicate events. If no events reach you from it, run `kill {pid}` and start again."
+            )
         handle.seek(0)
-        pid = handle.read().strip() or "unknown"
-        fail(
-            f"pid {pid} already watches {repo}#{pr}, so this watcher exits to avoid "
-            f"duplicate events. If no events reach you from it, run `kill {pid}` and start again."
-        )
-    handle.seek(0)
-    handle.truncate()
-    handle.write(str(os.getpid()))
-    handle.flush()
+        handle.truncate()
+        handle.write(str(os.getpid()))
+        handle.flush()
+    except BaseException:  # includes the SystemExit from fail()
+        handle.close()
+        raise
     return handle
 
 
@@ -545,8 +549,8 @@ def main() -> None:
     parser.add_argument("--interval", type=int, default=20, help="seconds between polls (default 20, min 5)")
     args = parser.parse_args()
     repo, pr = parse_target(args.pr, args.repo)
-    _lock = lock(repo, pr)
-    Watcher(repo, pr, args.until, max(args.interval, 5)).run()
+    with lock(repo, pr):
+        Watcher(repo, pr, args.until, max(args.interval, 5)).run()
 
 
 if __name__ == "__main__":
