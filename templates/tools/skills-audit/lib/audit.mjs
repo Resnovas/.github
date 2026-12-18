@@ -277,6 +277,23 @@ export function descriptionBudget(skills, budget) {
   return [...totals].map(([platform, total]) => ({ platform, total, budget, over: total > budget }))
 }
 
+/**
+ * Lint errors for each platform whose descriptions together exceed the budget. Agents load
+ * every description on every turn, so the total is capped as well as each description.
+ *
+ * @param budgets - Result of {@link descriptionBudget}.
+ * @param file - Path the problem is reported against, usually the repository's skill folder.
+ * @returns One `description-budget` error per platform over its budget.
+ * @example
+ * budgetProblems([{ platform: 'agents', total: 16000, budget: 15000, over: true }], '/repo/.agents/skills')
+ */
+export function budgetProblems(budgets, file) {
+  return budgets.filter((entry) => entry.over).map((entry) => ({
+    severity: 'error', rule: 'description-budget', file, line: 1,
+    message: `${entry.platform} skill descriptions total ${entry.total} characters, over the ${entry.budget} budget; shorten descriptions or remove skills`,
+  }))
+}
+
 const tier = (value, steps) => steps.find(([minimum]) => value >= minimum)?.[1] ?? 0
 
 /**
@@ -457,6 +474,7 @@ export function audit({ mode, home, cwd, now, sinceDays, budget, personalOnly, h
   // A repository that receives the house sync does not own those skills: Resnovas/.github scores them.
   const synced = mode === 'repo' && !existsSync(join(cwd, 'templates/.agents/skills'))
   const syncedOnly = { recommendation: 'keep', reason: 'synced from Resnovas/.github, which audits it' }
+  const budgets = descriptionBudget(skills, budget)
   const report = {
     mode,
     sinceDays,
@@ -467,8 +485,12 @@ export function audit({ mode, home, cwd, now, sinceDays, budget, personalOnly, h
       ...(synced && isHouseSkill(house, skill) ? syncedOnly : {}),
     })),
     rules: rules.map((path) => ({ path, ...scoreRuleFile(texts.get(path), { bases: [dirname(path), cwd], others: rules.filter((other) => other !== path).map((other) => texts.get(other)) }) })),
-    budgets: descriptionBudget(skills, budget),
-    problems: placementProblems({ mode, home, cwd, skills, house, uses: events.length ? counts : undefined, maxDescription }),
+    budgets,
+    // Only a repository gates on the total: it decides which skills it ships.
+    problems: [
+      ...placementProblems({ mode, home, cwd, skills, house, uses: events.length ? counts : undefined, maxDescription }),
+      ...(mode === 'repo' ? budgetProblems(budgets, join(cwd, '.agents/skills')) : []),
+    ],
     cwd,
   }
   // The Drex review needs whole skill texts; keep them off the JSON report.

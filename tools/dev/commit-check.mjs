@@ -287,7 +287,7 @@ export const checkStagedText = (diff) => {
     if (!line.startsWith('+') || line.startsWith('+++')) continue
     const text = line.slice(1)
     if (LONG_DASH.test(text))
-      report(`${file}:dash`, `${file}: an added line contains an em or en dash; use ASCII hyphen-minus in agent-authored text (house standard no-em-or-en-dashes).`)
+      report(`${file}:dash`, `${file}: an added line contains an em or en dash; use ASCII hyphen-minus in agent-authored text (AGENTS.md, Writing rules).`)
     if (source && !COMMENT_LINE.test(text)) {
       const code = codeOnly(text)
       if (ANY_TYPE.test(code))

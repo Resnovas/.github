@@ -71,8 +71,8 @@ The sandbox replaces reviewing the submitted code, not the controls around it:
 
 ## Workflow and Chat SDK
 
-- **Durable workflows:** Vercel Workflow is the durable engine, with Effect inside each step. See `workflow-sdk-vendor` and `references/effect.md`.
-- **Chat bots:** Chat SDK, one bot across Discord, GitHub, Linear, Twilio, the web and vendor-official adapters. See `chat-sdk-vendor`.
+- **Durable workflows:** Vercel Workflow is the durable engine, with Effect inside each step. See `references/effect.md`; use Context7 for the API.
+- **Chat bots:** Chat SDK, one bot across Discord, GitHub, Linear, Twilio, the web and vendor-official adapters. Use Context7 for the API.
 
 ---
 

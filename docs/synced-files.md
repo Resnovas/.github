@@ -215,18 +215,19 @@ Every directory under `templates/.agents/skills/` is a skill in the [Agent Skill
 
 The `coding-preferences` architecture reference uses colon-separated Nx tags. Read the receiving repository's `eslint.config.mjs` before adding an import: every matching type, layer and capability constraint must allow it. For example, Eventiva permits same-type integration dependencies when their other tags allow them, but a backend test cannot import frontend code just because its type is `type:test`. Its 16-row baseline is recorded in the reference, not installed as lint configuration by house sync. There is no database type-import or `devDependencies` bypass. Keep the separate cycle and external-import checks; if lint rejects a dependency, move the responsibility or inject an implementation through an allowed contract rather than weakening the rule. See [EVE-22](https://linear.app/resnovas/issue/EVE-22) for the reconciliation evidence. Markdown remains canonical; this change adds no AsciiDoc pointers.
 
-The house skills, by what they are for:
+The house keeps a small core of skills: the ones agents actually load and the ones `AGENTS.md` and the tooling name. RES-94 pruned the rest after a [skills audit](skills-audit.md); short standing rules moved into `AGENTS.md`, and coding preferences such as feature flags are references inside `coding-preferences`.
 
 | Group | Skills |
 | --- | --- |
-| House standards | `coding-preferences`, `commits-and-rd-evidence`, `commit`, `creating-pull-requests`, `no-em-or-en-dashes`, `whitelabel-customer-facing-copy`, `feature-flags`, `extendable-module-architecture`, `project-dev-surfaces`, `documentation-writing-standards`, `writing-specifications`, `gitbutler`, `gitbutler-instead-worktrees`, `graphify`, `graphify-vendor`, `correction-to-lint` |
+| House standards | `coding-preferences`, `commits-and-rd-evidence`, `creating-pull-requests`, `git-worktrees`, `gitbutler`, `graphify`, `project-dev-surfaces`, `security-checks` |
 | Pull requests ([tstack](https://github.com/t3dotgg/tstack), MIT) | `full-send`, `babysit-pr`, `leaving-pr-comments` |
-| Changing code | `investigate-first`, `surgical-patch`, `safe-refactor`, `migration`, `lean-build`, `build-error-resolver`, `react-build-resolver` |
-| Reviewing | `code-review`, `silent-failure-hunter`, `type-design-analyzer`, `typescript-reviewer`, `python-reviewer`, `database-reviewer`, `react-reviewer`, `agent-self-evaluation`, `eval-harness`, `harness-optimizer`, `gan-planner`, `gan-generator`, `gan-evaluator` |
-| Thinking and writing | `research`, `eli5`, `archify`, `grilling`, `cross-critique`, `frontend-design-hard-rules`, `convert-documents-to-markdown`, `skills-spec`, `skills-best-practices` |
-| Vendors | `odoo-enterprise`, `odoo-module-separation`, `twilio`, `neon-vendor`, `clerk-vendor`, `convex-vendor`, `terraform-vendor`, `apify-vendor`, `cloudflare-workers`, `ai-sdk-vendor`, `chat-sdk-vendor`, `workflow-sdk-vendor`, `flags-sdk-vendor`, `vendor-llms-indexes` |
+| Changing code | `investigate-first`, `surgical-patch`, `migration` |
+| Explaining and building for people | `eli5`, `web-accessibility` |
+| Vendors | `odoo-enterprise` |
 
-Skills that apply only on one host, or only to this repository's own jobs, live in [`skills/`](../skills/) and are published to the catalogue without syncing.
+Before adding a skill, check that it does more than one rule (a rule belongs in `AGENTS.md`), keep its description to 120 characters, and expect `node tools/skills-audit/skills-audit.mjs check` in `verify:static` to enforce both the front matter and the total description budget.
+
+Skills unique to one computer live in its `~/.agents/skills`. This repository's own `skills-upstream-sync` skill sits in its `.agents/skills/` beside the rendered house copies and publishes them to the catalogue.
 
 ## <a id="ai-docs"></a>AI docs
 

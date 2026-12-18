@@ -27,7 +27,8 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
-const skillDirs = ['templates/.agents/skills', 'skills']
+// House templates, and this repository's own skills beside their rendered copies.
+const skillDirs = ['templates/.agents/skills', '.agents/skills']
 
 const skillFiles = () =>
   skillDirs.flatMap((dir) =>

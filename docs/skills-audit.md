@@ -60,6 +60,7 @@ Every skill must be invokable by the agent and must say when to trigger it. The 
 | Rule | Meaning |
 | --- | --- |
 | `description-missing`, `description-length` | No description, or longer than 120 characters (`--max-description` changes it). Agents load every description on every turn, so it says only what the skill does and when to trigger it; detail goes in the body. |
+| `description-budget` | Repository mode only: one platform's descriptions together exceed `--budget` (default 15000 characters). Shorten descriptions or remove skills. |
 | `front-matter`, `front-matter-key` | `SKILL.md` has no `---` front matter block (error), or a key agents do not read (warning). |
 | `description-trigger` | Nothing says when to trigger the skill. |
 | `description-trigger-vague` | The trigger names nothing concrete, such as `Use when needed.` |
@@ -153,5 +154,5 @@ The recommendation is **archive** for a duplicate or shadowed copy, or for a ski
 RES-95 also asks for these. They are still open:
 
 - adopting `npx skills` as the standard installer, which is a new dependency and needs approval,
-- trigger evaluation tests on `eval-harness`,
+- trigger evaluation tests for the kept house skills,
 - a monthly digest in `nod` (n8n).

@@ -29,6 +29,12 @@ Markdown is canonical. Read `docs/house-funnel.md` for the shared verification, 
 - Update people docs and `ai-docs/src` with behavior changes, then regenerate `LLMS.md`. Keep compiling examples in the repository's own style. Do not edit generated output independently. Source contracts must truthfully explain purpose and constraints; body comments explain why meaningful phases, invariants, security boundaries and non-obvious decisions exist, not syntax. Shared JSDoc checks enforce structure, not truth.
 - The commit-msg hook checks conventional subjects, author-matched provenance, AI credit, task-reference syntax and added-text constraints; it cannot establish consent, platform or human certification. Use the `commits-and-rd-evidence` skill for attribution and honest investigation evidence. Never stage, commit or push local Graphify output. The graph guard rejects every graph commit; daily main automation publishes navigation only as an Actions artifact, never a pull request or freshness gate. Source/config commits and legacy local-output removals remain allowed; local hooks are not authentication.
 
+## Writing rules
+
+- Use ASCII hyphen-minus in everything you write: code, comments, docs, commits and plans. Never em or en dashes; leave table separators, vendored or legal text and imported customer data alone. The commit-msg hook rejects added dashes.
+- Customer-facing copy (sites, portals, emails, PDFs, SMS, help articles, UI strings) names no vendor, platform or internal codename unless the reader must recognise that integration. Staff screens, logs, code comments and agent docs may.
+- Documentation is a deliverable. A newcomer can follow it; steps are imperative and in order; describe actions, not layout, icons or colours; state facts, not marketing. When you cannot find a fact, say so rather than guess.
+
 ## Issues and handoff
 
 Linear is the durable coordination record. File internal defects there and upstream defects in the owning GitHub repository, with observed/expected behavior, reproduction, environment class and fix direction; no secrets or PII. Read-only requests grant no tracker writes or implementation authority.
@@ -70,4 +76,4 @@ Occasionally add one humorous code comment, in the spirit of Valve's source comm
 - Change a governed file or house default under `templates/` or in `house.yml`, never a rendered copy in the root or `.github/`, then run `npm run render`, `npm test` and `npm run check`. The `change-template` command walks through it.
 - This file and `CLAUDE.md` are rendered too: the house part comes from `templates/AGENTS.md` and `templates/CLAUDE.md`, and only this section is local.
 - The repository's own surfaces add a `render` action and task, render and test debug configurations, and an Orca `claude` tab.
-- The house skills under `templates/.agents/skills/` sync to every repository; `skills/` holds the ones that do not sync. Both are published to the catalogue, a mirror kept for version history by the `skills-upstream-sync` skill and never edited directly.
+- The house skills under `templates/.agents/skills/` sync to every repository. This repository's own `skills-upstream-sync` skill sits beside the rendered copies in `.agents/skills/` and publishes all of them to the catalogue, a mirror kept for version history and never edited directly. Run `node tools/skills-audit/skills-audit.mjs check` before adding a skill.

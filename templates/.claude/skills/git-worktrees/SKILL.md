@@ -1,6 +1,6 @@
 ---
 name: git-worktrees
-description: Use dedicated Git worktrees for agent coding, branch isolation, commits and pull requests across T3, Orca, Codex, Claude Code, OpenCode and other hosts. Preserve the user's personal GitButler workspace.
+description: "Isolate agent work in a dedicated Git worktree and task branch. Use before editing any repository."
 ---
 # Agent version control
 

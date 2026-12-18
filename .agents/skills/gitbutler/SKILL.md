@@ -1,6 +1,6 @@
 ---
 name: gitbutler
-description: Assist with GitButler only when explicitly requested. Routine agent version control uses the git-worktrees skill and ordinary Git.
+description: "GitButler (`but`) commands and recipes. Use when the user explicitly asks for GitButler help, never for routine Git."
 license: MIT
 ---
 # GitButler CLI Skill
@@ -52,7 +52,7 @@ The first token on each `but diff` / `but status` line is that line's ID. When a
 ## Finishing Work
 
 > `but setup` rewrites this file from GitButler's packaged skill and deletes
-> this section. The durable copy lives in the house `commit` skill and in
+> this section. The durable copy lives in the house `commits-and-rd-evidence` skill and in
 > `.agents/rules/creating-pull-requests.md`.
 >
 > This file lives at `.agents/skills/upstream/gitbutler/gitbutler/SKILL.md`.

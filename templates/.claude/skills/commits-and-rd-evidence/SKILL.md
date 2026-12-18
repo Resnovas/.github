@@ -1,6 +1,6 @@
 ---
 name: commits-and-rd-evidence
-description: Commit coherent units without waiting to be asked. Conventional commits; investigatory messages carry honest R&D evidence prose; AI-written commits carry the AI_POLICY.md AI-02 trailers.
+description: "Conventional commits with honest R&D evidence and AI-02 trailers. Use whenever you commit."
 ---
 # Git commits and R&D evidence
 
