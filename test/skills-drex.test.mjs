@@ -17,7 +17,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -219,14 +219,11 @@ test('candidates carry the location a skill sits in, and the house list ships wi
   const skills = discoverSkills(skillRoots({ mode: 'repo', home, cwd: repo }))
   const found = placementCandidates({ mode: 'repo', home, cwd: repo, skills, house }).map((item) => [item.skill.name, item.location, item.file.replace(repo, ''), item.line])
   assert.deepEqual(found, [['local', 'repository', '/.agents/skills/local/SKILL.md', 3], ['shared', 'house', '/templates/.agents/skills/shared/SKILL.md', 3]])
-  // A synced repository reviews only its own skills; a repository holding this computer's folder holds computer skills.
+  // A synced repository reviews only its own skills.
   const synced = temp('synced')
   write(join(synced, '.agents/skills/shared/SKILL.md'), skillText('shared', 'Use when the user asks to share.'))
   write(join(home, '.agents/skills/mine/SKILL.md'), skillText('mine', 'Use when the user asks about this machine.'))
   assert.deepEqual(placementCandidates({ mode: 'repo', home, cwd: synced, skills: discoverSkills(skillRoots({ mode: 'repo', home, cwd: synced })), house }), [])
-  const brain = temp('brain')
-  symlinkSync(join(home, '.agents'), join(brain, '.agents'))
-  assert.deepEqual(placementCandidates({ mode: 'repo', home, cwd: brain, skills: discoverSkills(skillRoots({ mode: 'repo', home, cwd: brain })), house }).map((item) => item.location), ['computer'])
   const machine = discoverSkills([{ path: join(home, '.agents/skills'), platform: 'agents' }, { path: join(repo, '.agents/skills'), platform: 'claude' }, { path: join(repo, '.claude/skills'), platform: 'codex', managed: true }])
   assert.deepEqual(placementCandidates({ mode: 'machine', home, cwd: repo, skills: machine, house }).map((item) => [item.skill.name, item.location]), [['mine', 'computer'], ['local', 'computer']])
   // A synced repository has no templates folder, so it reads the list written beside the tool.

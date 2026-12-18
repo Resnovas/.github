@@ -224,15 +224,13 @@ export function placementProblems({ mode, home, cwd, skills, house, uses, maxDes
  * `computer`, `house` or `repository`. Plugin skills, host copies and house skills synced
  * into a repository are left out: they are reviewed where they are made.
  *
- * @param options - `mode`, `home`, `cwd`, discovered `skills` and `house` from {@link houseSkills}.
+ * @param options - `mode`, `cwd`, discovered `skills` and `house` from {@link houseSkills}.
  * @returns `{ skill, location, file, line }`, one per distinct skill text.
  * @example
- * placementCandidates({ mode: 'repo', home, cwd, skills, house })
+ * placementCandidates({ mode: 'repo', cwd, skills, house })
  */
-export function placementCandidates({ mode, home, cwd, skills, house }) {
+export function placementCandidates({ mode, cwd, skills, house }) {
   const isHouse = existsSync(join(cwd, 'templates/.agents/skills'))
-  // A repository whose .agents/skills is this computer's folder (the folder is kept in a repository) holds computer skills.
-  const local = mode === 'machine' || realOf(join(cwd, '.agents/skills')) === realOf(join(home, '.agents/skills'))
   const seen = new Set()
   const out = []
   for (const skill of skills) {
@@ -249,7 +247,7 @@ export function placementCandidates({ mode, home, cwd, skills, house }) {
       location = 'house'
       file = join(cwd, 'templates/.agents/skills', basename(skill.path), 'SKILL.md')
     } else {
-      location = local ? 'computer' : 'repository'
+      location = 'repository'
     }
     seen.add(skill.hash)
     out.push({ skill, location, ...descriptionLine(dirname(file)) })
