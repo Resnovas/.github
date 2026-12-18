@@ -27,7 +27,7 @@ const templates = fileURLToPath(new URL('../templates/', import.meta.url))
 // Hook-launched tests must never use the enclosing commit's index or worktree.
 for (const key of ['GIT_INDEX_FILE', 'GIT_DIR', 'GIT_WORK_TREE']) delete process.env[key]
 
-// surfaces.mjs sync mirrors .agents/skills to .claude/skills in the rendered
+// surfaces.mjs sync links each .claude/skills entry to its .agents/skills folder in the rendered
 // root, so Claude Code reads the same copy as every other host.
 test('the generated Claude Code skill is the same as the .agents skill', () => {
   const root = join(templates, '..')

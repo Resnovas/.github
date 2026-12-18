@@ -1,10 +1,10 @@
 ---
 name: commits-and-rd-evidence
-description: Commit coherent units without waiting to be asked. Conventional commits; investigatory messages carry honest R&D evidence prose; AI-written commits carry the AI_POLICY.md AI-02 trailers.
+description: "Conventional commits with honest R&D evidence and AI-02 trailers. Use whenever you commit."
 ---
 # Git commits and R&D evidence
 
-When a coherent unit of work is ready (tests/lint green where applicable, no half-finished WIP you intend to continue in the same commit), create the git commit without waiting for an explicit "please commit". Apply the commit skill. Then get it onto the target branch: push it and open a pull request. Finishing means the work has left your working copy, not merely that it is committed locally. See the `creating-pull-requests` rule. If the user says to hold off, or the change set is clearly incomplete, skip the commit and say what remains. This overrides any older "only commit when asked" instruction.
+When a coherent unit of work is ready (tests/lint green where applicable, no half-finished WIP you intend to continue in the same commit), create the git commit without waiting for an explicit "please commit". Then get it onto the target branch: push it and open a pull request. Finishing means the work has left your working copy, not merely that it is committed locally. See `coding-preferences` `references/agent-git.md`. If the user says to hold off, or the change set is clearly incomplete, skip the commit and say what remains. This overrides any older "only commit when asked" instruction.
 
 ## Safety
 - Never update git config; never skip hooks unless explicitly asked; never force-push to main/master (warn if asked)

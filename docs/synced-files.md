@@ -115,7 +115,7 @@ They only call three package scripts every repository has (`setup`, `check` and 
 | `.agents/prompts/verify.md`, `review.md`, `address-review.md` | Whole file | Every agent host | Agent prompts: run the gate and fix failures; review the branch against the house rules; work through review comments. Add your own prompts as other files beside them. |
 | `.claude/commands/verify.md`, `.cursor/commands/verify.md` | Whole file, generated | Claude Code, Cursor | Transport copies of the canonical Verify prompt, derived by the existing surface generator so static sync includes both host mirrors. [Regenerate, never hand-edit](sync.md#verify-prompt-mirrors); repository-only prompts and other host files remain local. |
 | `.agents/mcp.jsonc` | Extendable | Every agent host | The MCP servers agents use (Mem0 gateway, the repository's Graphify graph, and Graphify Cloud with its memory). Your own go under `servers`. No credential is ever written: each host reads them from environment variables. |
-| `tools/dev/surfaces.mjs` | Whole file | You, and `setup` and `check` | `sync` writes the prompts to `.claude/commands` and `.cursor/commands`, the skills to `.claude/skills`, and the MCP servers to `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json` and a block in `.codex/config.toml`. `check` fails when they are out of date. `install` registers the actions in Orca and OpenChamber, which keep them in per-user settings, and installs the commit hook; outside CI, `check` fails while the hook is missing, and everywhere it fails while a project with a `package.json` lacks `scripts/agent-setup` or `AGENT-SETUP.md`. |
+| `tools/dev/surfaces.mjs` | Whole file | You, and `setup` and `check` | `sync` writes the prompts to `.claude/commands` and `.cursor/commands`, links each skill into `.claude/skills`, and the MCP servers to `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json` and a block in `.codex/config.toml`. `check` fails when they are out of date. `install` (run by `setup`) links `.claude/skills` as a fresh install would, registers the actions in Orca and OpenChamber, which keep them in per-user settings, and installs the commit hook; outside CI, `check` fails while the hook is missing, and everywhere it fails while a project with a `package.json` lacks `scripts/agent-setup` or `AGENT-SETUP.md`. |
 | `tools/dev/externals.mjs` | Whole file | `setup`, `check` | Fetches and checks [externals](externals.md) submodules. |
 | `tools/dev/open.mjs` | Whole file | The tasks | Opens a file in the default browser on any platform. |
 | `tools/dev/commit-check.mjs` | Whole file | git, as the `commit-msg` hook that `setup` installs | Checks conventional subjects, author-matched sign-off/provenance, AI model credit, task references and added-text/source rules. Rejects any added or changed graph file, `graphify-snapshot/` included; source/config commits and removals of formerly tracked output pass. Emergency/message-only switches never skip the graph guard. Local context is not authentication; normal GitHub checks and protections remain required. |
@@ -211,22 +211,23 @@ Building it uses local parsers only: no model, no network, no cost.
 
 ## <a id="skills"></a>House skills
 
-Every directory under `templates/.agents/skills/` is a skill in the [Agent Skills](https://agentskills.io) format (`SKILL.md` plus reference files), synced whole into `.agents/skills/` of every repository. `tools/dev/surfaces.mjs sync` mirrors the whole of `.agents/skills/` to `.claude/skills/`, so Claude Code reads the same copy, and `check` fails while the mirror is out of date. A repository adds its own skills beside the house ones; a house skill is changed in this repository, never in a copy.
+Every directory under `templates/.agents/skills/` is a skill in the [Agent Skills](https://agentskills.io) format (`SKILL.md` plus reference files), synced whole into `.agents/skills/` of every repository. `tools/dev/surfaces.mjs sync` resets `.claude/skills/` to one committed symlink per skill (`../../.agents/skills/<name>`, a directory junction on Windows), exactly as a fresh install leaves it, so Claude Code reads the same files and no copy can drift. `check` fails while a link is missing, wrong or a copied folder remains. A repository adds its own skills beside the house ones; a house skill is changed in this repository, never in a copy.
 
 The `coding-preferences` architecture reference uses colon-separated Nx tags. Read the receiving repository's `eslint.config.mjs` before adding an import: every matching type, layer and capability constraint must allow it. For example, Eventiva permits same-type integration dependencies when their other tags allow them, but a backend test cannot import frontend code just because its type is `type:test`. Its 16-row baseline is recorded in the reference, not installed as lint configuration by house sync. There is no database type-import or `devDependencies` bypass. Keep the separate cycle and external-import checks; if lint rejects a dependency, move the responsibility or inject an implementation through an allowed contract rather than weakening the rule. See [EVE-22](https://linear.app/resnovas/issue/EVE-22) for the reconciliation evidence. Markdown remains canonical; this change adds no AsciiDoc pointers.
 
-The house skills, by what they are for:
+The house keeps a small core of skills: the ones agents actually load and the ones `AGENTS.md` and the tooling name. RES-94 pruned the rest after a [skills audit](skills-audit.md); short standing rules moved into `AGENTS.md`, and coding preferences (feature flags, vendor SDKs, agent worktrees and pull requests) are references inside `coding-preferences`.
 
 | Group | Skills |
 | --- | --- |
-| House standards | `coding-preferences`, `commits-and-rd-evidence`, `commit`, `creating-pull-requests`, `no-em-or-en-dashes`, `whitelabel-customer-facing-copy`, `feature-flags`, `extendable-module-architecture`, `project-dev-surfaces`, `documentation-writing-standards`, `writing-specifications`, `gitbutler`, `gitbutler-instead-worktrees`, `graphify`, `graphify-vendor`, `correction-to-lint` |
+| House standards | `coding-preferences`, `commits-and-rd-evidence`, `graphify`, `project-dev-surfaces`, `security-checks` |
 | Pull requests ([tstack](https://github.com/t3dotgg/tstack), MIT) | `full-send`, `babysit-pr`, `leaving-pr-comments` |
-| Changing code | `investigate-first`, `surgical-patch`, `safe-refactor`, `migration`, `lean-build`, `build-error-resolver`, `react-build-resolver` |
-| Reviewing | `code-review`, `silent-failure-hunter`, `type-design-analyzer`, `typescript-reviewer`, `python-reviewer`, `database-reviewer`, `react-reviewer`, `agent-self-evaluation`, `eval-harness`, `harness-optimizer`, `gan-planner`, `gan-generator`, `gan-evaluator` |
-| Thinking and writing | `research`, `eli5`, `archify`, `grilling`, `cross-critique`, `frontend-design-hard-rules`, `convert-documents-to-markdown`, `skills-spec`, `skills-best-practices` |
-| Vendors | `odoo-enterprise`, `odoo-module-separation`, `twilio`, `neon-vendor`, `clerk-vendor`, `convex-vendor`, `terraform-vendor`, `apify-vendor`, `cloudflare-workers`, `ai-sdk-vendor`, `chat-sdk-vendor`, `workflow-sdk-vendor`, `flags-sdk-vendor`, `vendor-llms-indexes` |
+| Changing code | `investigate-first`, `surgical-patch`, `migration` |
+| Explaining and building for people | `eli5`, `web-accessibility` |
+| Vendors | `odoo-enterprise` |
 
-Skills that apply only on one host, or only to this repository's own jobs, live in [`skills/`](../skills/) and are published to the catalogue without syncing.
+Before adding a skill, check that it does more than one rule (a rule belongs in `AGENTS.md`), keep its description to 120 characters, and expect `node tools/skills-audit/skills-audit.mjs check` in `verify:static` to enforce both the front matter and the total description budget.
+
+Skills unique to one computer live in its `~/.agents/skills`. This repository's own `skills-upstream-sync` skill sits in its `.agents/skills/` beside the rendered house copies and publishes them to the catalogue.
 
 ## <a id="ai-docs"></a>AI docs
 
@@ -248,11 +249,11 @@ See [AI docs](ai-docs.md) for how to use them.
 
 Agents use a dedicated Git worktree and task branch, with ordinary Git for commits and pushes. This isolates concurrent edits and works across T3, Orca, Codex, Claude Code, OpenCode and other hosts. Jonathan can continue using GitButler in his personal checkout.
 
-The synced `.agents/skills/git-worktrees/SKILL.md` is a whole-file skill. `AGENTS.md` carries the same default for hosts that do not load skills. Reuse a task worktree the host already created. For a new task, choose worktree mode in T3, create a worktree in Orca, or use the host's native worktree support. A plain Git fallback is:
+The procedure lives in `coding-preferences/references/agent-git.md`, and `AGENTS.md` carries the default for hosts that do not load skills. Reuse a task worktree the host already created. For a new task, choose worktree mode in T3, create a worktree in Orca, or use the host's native worktree support. A plain Git fallback is:
 
 ```sh
 git worktree add -b agents/example ../repo-example origin/main
 cd ../repo-example
 ```
 
-Replace `origin/main` with the verified base branch. Run the repository's setup in the new checkout. Keep the primary checkout and other agents' work intact, and specify the intended PR base explicitly. GitButler-specific skills are only for an explicit request to help with GitButler.
+Replace `origin/main` with the verified base branch. Run the repository's setup in the new checkout. Keep the primary checkout and other agents' work intact, and specify the intended PR base explicitly. Agents do not use GitButler unless Jonathan asks.

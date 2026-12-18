@@ -1,5 +1,7 @@
 # Changelog
 
+- 2026-12-18: RES-94 adds `references/vendors.md` (vendor SDK source under `externals/` plus the former vendor skills' house rules) and folds the retired `git-worktrees` and `creating-pull-requests` skills into `references/agent-git.md`.
+- 2026-12-18: RES-94 folds the retired `feature-flags` skill into `references/feature-flags*.md` and drops companions removed in the house skill prune; vendor SDK detail now comes from Context7.
 - 2026-12-01: HOUSERULES-8 `references/docs.md`: daily Graphify snapshots are Actions artifacts only; no graph commits or pull requests.
 - 2026-12-14: RES-89 `references/agent-git.md`: the repository's `AGENT_IDENTITY` names the machine user, PRs are opened by it or an app, and platforms without a bot identity add the AI-03 callout.
 - 2026-12-01: HOUSERULES-6 `references/agent-git.md`: agents always commit under their own identity; a human's identity only on that human's manual request in the session.

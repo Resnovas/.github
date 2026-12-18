@@ -26,7 +26,7 @@ import { fileURLToPath } from 'node:url'
 import {
   formatInventory,
   inventory,
-  applyArchive, archivePlan, audit, brokenPaths, descriptionBudget, discoverSkills, display, fillerPhrases, formatReport, lockedSkills,
+  applyArchive, archivePlan, audit, brokenPaths, budgetProblems, descriptionBudget, discoverSkills, display, fillerPhrases, formatReport, lockedSkills,
   logUsage, overlap, parseFrontMatter, relateSkills, ruleFiles, scoreRuleFile, scoreSkill, skillRoots, usageEvents,
 } from '../tools/skills-audit/lib/audit.mjs'
 /** Paths with forward slashes, so assertions read the same on Windows. */
@@ -227,6 +227,21 @@ test('a repository audit without usage scores usage as unknown and keeps host mi
   assert.match(overlapText, /overlap with \/other/)
   assert.match(overlapText, /filler: TODO/)
   assert.doesNotMatch(overlapText, /mirror with/)
+})
+
+test('a repository over its total description budget fails the lint, and a machine audit only reports it', () => {
+  const { home, repo } = fixture()
+  const tight = audit({ mode: 'repo', home: mkdtempSync(join(tmpdir(), 'skills-audit-empty-')), cwd: repo, now, sinceDays: 30, budget: 1, personalOnly: false, houseDir })
+  const errors = tight.problems.filter((problem) => problem.rule === 'description-budget')
+  assert.ok(errors.length > 0)
+  assert.equal(errors[0].severity, 'error')
+  assert.equal(posix(errors[0].file), posix(join(repo, '.agents/skills')))
+  assert.match(errors[0].message, /over the 1 budget; shorten descriptions or remove skills/)
+  const roomy = audit({ mode: 'repo', home: mkdtempSync(join(tmpdir(), 'skills-audit-empty-')), cwd: repo, now, sinceDays: 30, budget: 15000, personalOnly: false, houseDir })
+  assert.equal(roomy.problems.some((problem) => problem.rule === 'description-budget'), false)
+  const machine = audit({ mode: 'machine', home, cwd: repo, now, sinceDays: 90, budget: 1, personalOnly: false, houseDir })
+  assert.equal(machine.problems.some((problem) => problem.rule === 'description-budget'), false)
+  assert.deepEqual(budgetProblems([{ platform: 'claude', total: 10, budget: 20, over: false }], '/r'), [])
 })
 
 test('archiving moves unmanaged candidates, avoids collisions and records a manifest', () => {
