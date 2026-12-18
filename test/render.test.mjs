@@ -17,7 +17,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { lstatSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -96,18 +96,48 @@ test('sync delivers exactly the approved licence exceptions and detects duplicat
   assert.equal(mergeManaged(rendered, migrated, path), migrated)
 })
 
-test('template-only sync transports every house skill file to its matching Claude path', () => {
+test('surface sync resets Claude skills to one link per .agents skill, as a fresh install leaves them', (context) => {
   const root = fileURLToPath(new URL('../', import.meta.url))
-  const rendered = renderAll(join(root, 'templates'), loadValues(join(root, 'house.yml')))
-  const files = (prefix) => rendered.flatMap(({ path, content }) => {
-    const name = path.replaceAll('\\', '/')
-    return name.startsWith(prefix) ? [[name.slice(prefix.length), content]] : []
-  })
-  const sources = files('.agents/skills/')
-  const mirrors = new Map(files('.claude/skills/'))
-  assert.ok(sources.length > 0)
-  assert.deepEqual([...mirrors.keys()].sort(), sources.map(([name]) => name).sort())
-  for (const [name, content] of sources) assert.equal(mirrors.get(name), content, name)
+  const scratch = join(root, '.amp/in/orb-backup')
+  mkdirSync(scratch, { recursive: true })
+  const fixture = mkdtempSync(join(scratch, 'skill-links-'))
+  context.after(() => rmSync(fixture, { recursive: true, force: true }))
+  for (const { path, content } of renderAll(join(root, 'templates'), loadValues(join(root, 'house.yml')))) {
+    mkdirSync(dirname(join(fixture, path)), { recursive: true })
+    writeFileSync(join(fixture, path), content)
+  }
+  const names = readdirSync(join(fixture, '.agents/skills')).sort()
+  assert.ok(names.includes('graphify'))
+  // An older sync left a copied folder, and a skill the house has since removed.
+  mkdirSync(join(fixture, '.claude/skills/graphify'), { recursive: true })
+  writeFileSync(join(fixture, '.claude/skills/graphify/SKILL.md'), 'stale copy\n')
+  mkdirSync(join(fixture, '.claude/skills/removed-skill'), { recursive: true })
+  writeFileSync(join(fixture, '.claude/skills/removed-skill/SKILL.md'), 'gone\n')
+  const env = { ...process.env, CI: 'true' }
+  for (const key of ['GIT_INDEX_FILE', 'GIT_DIR', 'GIT_WORK_TREE']) delete env[key]
+  const run = (...args) => spawnSync(process.execPath, ['tools/dev/surfaces.mjs', ...args], { cwd: fixture, encoding: 'utf8', env })
+  const stale = run('check')
+  assert.equal(stale.status, 1)
+  assert.ok(stale.stderr.includes('.claude/skills/graphify'), stale.stderr)
+  assert.ok(stale.stderr.includes('.claude/skills/removed-skill'), stale.stderr)
+  // Setup reports the relink in a dry run and writes nothing.
+  const dry = run('install', '--dry-run')
+  assert.match(dry.stdout, /Skills: would link \d+ \.claude\/skills entries/, dry.stderr)
+  assert.equal(lstatSync(join(fixture, '.claude/skills/graphify')).isSymbolicLink(), false)
+  assert.equal(run('sync').status, 0)
+  assert.deepEqual(readdirSync(join(fixture, '.claude/skills')).sort(), names)
+  for (const name of names) {
+    const link = join(fixture, '.claude/skills', name)
+    assert.ok(lstatSync(link).isSymbolicLink(), name)
+    assert.equal(realpathSync(link), realpathSync(join(fixture, '.agents/skills', name)))
+  }
+  if (process.platform !== 'win32') assert.equal(readlinkSync(join(fixture, '.claude/skills/graphify')), '../../.agents/skills/graphify')
+  assert.equal(readFileSync(join(fixture, '.claude/skills/graphify/SKILL.md'), 'utf8'), readFileSync(join(fixture, '.agents/skills/graphify/SKILL.md'), 'utf8'))
+  assert.equal(run('check').status, 0)
+  // A skill removed from .agents/skills loses its link on the next sync.
+  rmSync(join(fixture, '.agents/skills/graphify'), { recursive: true })
+  assert.equal(run('sync').status, 0)
+  assert.equal(readdirSync(join(fixture, '.claude/skills')).includes('graphify'), false)
 })
 
 test('sync renders Verify host mirrors that the surface generator accepts without replacing local prompts', (context) => {

@@ -14,7 +14,7 @@ Preferences and rationale only. For SDK usage, call Context7.
 
 | Runtime | Use |
 |---|---|
-| Next.js, SvelteKit | Flags SDK (npm `flags`, MIT) with `@flags-sdk/openfeature` over the PostHog OpenFeature provider, or `@flags-sdk/posthog`. See `flags-sdk-vendor`. |
+| Next.js, SvelteKit | Flags SDK (npm `flags`, MIT) with `@flags-sdk/openfeature` over the PostHog OpenFeature provider, or `@flags-sdk/posthog`. See the Vercel Flags SDK row in `vendors.md`. |
 | Other Node servers | OpenFeature server SDK with `@posthog/openfeature-node-provider` |
 | Web without Next.js or SvelteKit | OpenFeature web SDK (plus the React SDK for React) with `@posthog/openfeature-web-provider` |
 | React Native and Expo | `posthog-react-native` behind the app's flag helper. The Flags SDK does not support React Native, and no PostHog OpenFeature provider for React Native was found when this was written; switch to one when it exists. |

@@ -30,7 +30,7 @@ A skill lives in exactly one of three places. If it fits none of them, it should
 | --- | --- | --- |
 | This computer | Skills that only make sense on this machine, such as `cachyos-system` | `~/.agents/skills` only. Other agent folders (`~/.claude/skills`, `~/.codex/skills` and so on) only link into it. Never copied anywhere else. |
 | The house | Skills every repository uses often | `Resnovas/.github` `templates/.agents/skills`, synced into repositories. Never installed in a computer's global folders. Coding preferences are reference files inside the single `coding-preferences` skill, never skills of their own. |
-| This repository | Skills only this repository uses, and uses often | The repository's own `.agents/skills`. `.claude/skills` and other host folders are generated from it. |
+| This repository | Skills only this repository uses, and uses often | The repository's own `.agents/skills`. `.claude/skills` holds generated links to it; other host folders are generated from it. |
 
 The tool checks every skill against this and reports each problem as `file:line: severity [rule] message`. Any error makes the command exit 1, so an agent running it knows it has to act. In `Resnovas/.github` the house skill list comes from `templates/.agents/skills`. Other repositories read `tools/skills-audit/house-skills.json`, which `node tools/skills-audit/skills-audit.mjs house-list --write` refreshes in `Resnovas/.github` (a test fails when it is stale).
 
@@ -137,7 +137,7 @@ How skills relate:
 | --- | --- |
 | `duplicate` | Same content as another skill on the same platform. The copy other roots link to is kept. |
 | `shadowed` | Same name as an earlier skill on the same platform, with different content. |
-| `mirror` | Same content on another platform, such as a generated `.claude/skills` copy. This is expected. |
+| `mirror` | Same content on another platform, such as a `.claude/skills` link to `.agents/skills`. This is expected. |
 | `diverged` | Same name on another platform, with different content. |
 | `overlap` | The descriptions share at least half their key words, so they may trigger on the same requests. |
 

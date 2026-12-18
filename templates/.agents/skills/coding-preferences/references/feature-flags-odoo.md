@@ -6,7 +6,7 @@ Preferences and rationale only. For SDK usage, call Context7 (`posthog-python`).
 
 ## Where the client lives
 
-Put the PostHog client and the flag helper in the shared core module, not in each feature module. There is then one client per database and one place for defaults. Feature modules depend on that core module and call its helper. See `odoo-module-separation` for the core versus feature module split.
+Put the PostHog client and the flag helper in the shared core module, not in each feature module. There is then one client per database and one place for defaults. Feature modules depend on that core module and call its helper. `integrations.md` covers the core versus feature module split.
 
 ## Evaluate on the server
 

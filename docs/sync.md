@@ -46,9 +46,9 @@ Do not hand-edit these mirrors or execute candidate-controlled generators in a p
 
 ### House skill mirrors
 
-Edit house skills only in `templates/.agents/skills/`. To deliver the matching Claude files through the same template-only sync, copy changed source templates to the corresponding paths under `templates/.claude/skills/` before rendering. When deleting a source template, delete its matching mirror. Copy the templates rather than repository-rendered output so both paths use the recipient's placeholder values. Leave repository-only skills in the recipient repository.
+Edit house skills only in `templates/.agents/skills/`; the sync delivers `.agents/skills/` and nothing else. Each repository's `node --run setup` (or `node tools/dev/surfaces.mjs sync`) then resets `.claude/skills/` to one link per skill, `.claude/skills/<name>` -> `../../.agents/skills/<name>`, and its `check` fails until those links are committed. The sync does not delete files, so remove a deleted house skill's `.agents/skills/<name>` folder in each repository; the next setup drops its link. Leave repository-only skills in the recipient repository.
 
-Run `node --run render`, `node tools/dev/surfaces.mjs check` and `node --test test/render.test.mjs`. The transport test compares the complete set of rendered house skill paths and contents, including references and changelogs.
+Run `node --run render`, `node tools/dev/surfaces.mjs sync` and `node --test test/render.test.mjs`. The link test renders the templates, plants an old copied folder and a removed skill, and proves `sync` and `setup` leave exactly one link per skill.
 
 ## <a id="managed-blocks"></a>Keeping your own lines: managed blocks
 

@@ -21,11 +21,11 @@ Finish the task end to end without the user watching. Assume this autonomy only 
 
 ## Steps
 
-1. **Start.** Read the owning issue. Work in an isolated task worktree (`git-worktrees`), committing under your own agent identity with the AI-02 trailers (`commits-and-rd-evidence`). In a Linear-linked task, comment on the issue that the work started; leave its status to Linear's automation.
+1. **Start.** Read the owning issue. Work in an isolated task worktree (`coding-preferences` `references/agent-git.md`), committing under your own agent identity with the AI-02 trailers (`commits-and-rd-evidence`). In a Linear-linked task, comment on the issue that the work started; leave its status to Linear's automation.
 2. **Finish the change.** Make the smallest change that solves the goal.
 3. **Prove it.** Verify every change directly: a before and after reproduction, the repository's checks, or running the app for UI and runtime work. Delete temporary repro tests unless they clear the repository's testing bar.
-4. **Review it.** Run one `code-review` pass over the diff before opening the pull request; in T3 Code, a `delegate_task` review on another provider's model is a stronger second opinion. Up to three rounds; stop early when only nits remain, and stop and ask if review fixes grow the diff meaningfully.
-5. **Open the pull request** with `creating-pull-requests`: rebase onto the latest default branch, open it as a disclosed draft (AI-20) with `Closes: <issue key>` or `Refs: <issue key>`, and say in the evidence that it ran under "full send" or "full stop".
+4. **Review it.** Run one review pass over the diff with the host's code-review tool before opening the pull request; in T3 Code, a `delegate_task` review on another provider's model is a stronger second opinion. Up to three rounds; stop early when only nits remain, and stop and ask if review fixes grow the diff meaningfully.
+5. **Open the pull request** as `references/agent-git.md` (in `coding-preferences`) describes: rebase onto the latest default branch, open it as a disclosed draft (AI-20) with `Closes: <issue key>` (`Refs` only when the human split the issue), and say in the evidence that it ran under "full send" or "full stop".
 6. **Babysit to green** with `babysit-pr`. Prove each fix before pushing.
 7. **Gate.** Check the gate below on live GitHub. Under AI-21's exception, mark the pull request ready and record that authorization with your evidence. Elsewhere it stays a green draft for the maintainer.
 8. **Merge** (full send under the exception only): use the repository's normal method, never `--admin`. With a merge queue or auto-merge, wait until GitHub shows it merged.

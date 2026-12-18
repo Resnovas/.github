@@ -27,6 +27,5 @@ Preferences and rationale only. For how any of these libraries actually work - c
 
 ### Platform
 
-Neon is the default Postgres platform. Use Context7 or Neon's own docs for its
-branching model, pooled versus direct connections, and scale-to-zero
-behaviour.
+Neon is the default Postgres platform. Vendor its source and read the house rules in
+`references/vendors.md` before using its CLI or driver.

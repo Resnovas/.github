@@ -20,7 +20,7 @@ Load only the one you need.
 | `references/feature-flags-odoo.md` | Working in an Odoo module. Where the client lives, server-side evaluation, the company group. |
 | `references/feature-flags-offline-and-federation.md` | Building an offline-first app, a React Native app, or module-federated components. Cached values, cold starts, flags on independently deployed components. |
 
-For SDK calls and options, use Context7 (`/vercel/flags`, `/websites/openfeature_dev`, `posthog-js`, `posthog-react-native`, `posthog-node`, `posthog-python`). These pages record decisions, not API usage.
+For SDK calls and options, read the vendored `vercel/flags` source (`references/vendors.md`), or Context7 (`/vercel/flags`, `/websites/openfeature_dev`, `posthog-js`, `posthog-react-native`, `posthog-node`, `posthog-python`). These pages record decisions, not API usage.
 
 ## Companions
 
