@@ -37,6 +37,7 @@ const owners = [
   [/^(?:templates\/)?tools\/ci\/smartcloud-native/, ['actions', 'workflows']],
   [/^(?:templates\/)?\.github\/workflows\//, ['actions', 'workflows', 'codeql-alert-comment']],
   [/^scripts\/lib\/codeql-alert-comment\.mjs$/, ['codeql-alert-comment']],
+  [/^(?:templates\/)?tools\/skills-audit\//, ['skills-audit', 'skills-placement', 'skills-drex']],
   [/^(?:templates\/)?(?:skills\/|\.(?:agents|claude)\/skills\/)/, ['skills']],
   [/^test\/[^/]+\.test\.mjs$/, []],
 ]

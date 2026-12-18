@@ -27,6 +27,7 @@ Because the repository is public and named `.github`, GitHub also shows its root
 | Adopt corrective lints, staged-safe hooks and affected-feature evidence | [Verification funnel](docs/house-funnel.md) |
 | Release and publish changelogs | [Releases](docs/releases.md) |
 | Write documentation for AI agents (`ai-docs`, `LLMS.md`) | [AI docs](docs/ai-docs.md) |
+| Audit and prune agent skills and rule files on a machine or repository | [Skills audit](docs/skills-audit.md) |
 | Fix something that went wrong | [Troubleshooting](docs/troubleshooting.md) |
 | Change a house rule or template | [Changing the house](#changing) below |
 | Build the same kind of hub for another organisation | [Getting started: a hub for your own organisation](docs/getting-started.md#own-org) |
