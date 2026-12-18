@@ -163,7 +163,7 @@ test('in the house repository, templates are linted and a skill named for a pref
     'preference-skill:effect/SKILL.md',
     'repo-skill-unused:local/SKILL.md',
   ])
-  assert.ok(problems.find((problem) => problem.rule === 'preference-skill').file.includes('templates/.agents/skills/effect'))
+  assert.ok(posix(problems.find((problem) => problem.rule === 'preference-skill').file).includes('templates/.agents/skills/effect'))
   const text = formatProblems(problems, cwd)
   assert.match(text, /^\.agents\/skills\/local\/SKILL\.md:3: error \[description-trigger\]/m)
   assert.match(text, /4 errors, 2 warnings\.\n$/)
