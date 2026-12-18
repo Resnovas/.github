@@ -67,7 +67,7 @@ Every skill must be invokable by the agent and must say when to trigger it. The 
 | `agent-invokable` | `disable-model-invocation` is set. |
 | `name-format`, `name-folder` | The name is not lower-case words joined by hyphens, or does not match its folder. |
 
-In a synced repository, problems with house skills are warnings, because they can only be fixed in `Resnovas/.github`.
+In a synced repository, the house skills the sync put there are ignored: no lint, no Drex review, and the report keeps them. `Resnovas/.github` checks them at their templates. A skill counts as the house's when its folder, or else its front-matter name, is in the house list.
 
 ### Collapsing this computer
 
@@ -75,7 +75,7 @@ In a synced repository, problems with house skills are warnings, because they ca
 
 ## Drex placement review
 
-The text lint can tell whether a description names a trigger. Whether a skill is really machine-only, house-wide, a coding preference, specific to one repository, or not worth keeping is a judgement, so the tool asks [Drex](https://console.nace.ai), Nace.AI's decision model, as a five-way choice: `computer`, `house`, `coding-preference`, `repository` or `none`. The skill's location is where it sits now: `~/.agents/skills` is `computer`, `templates/.agents/skills` in `Resnovas/.github` is `house`, and a repository's own `.agents/skills` is `repository` (or `computer`, when that folder is this computer's). Plugin skills, host copies and house skills seen from a synced repository are not reviewed.
+The text lint can tell whether a description names a trigger. Whether a skill is really machine-only, house-wide, a coding preference, specific to one repository, or not worth keeping is a judgement, so the tool asks [Drex](https://console.nace.ai), Nace.AI's decision model, as a five-way choice: `computer`, `house`, `coding-preference`, `repository` or `none`. The skill's location is where it sits now: `~/.agents/skills` is `computer`, `templates/.agents/skills` in `Resnovas/.github` is `house`, and a repository's own `.agents/skills` is `repository` (or `computer`, when that folder is this computer's). Plugin skills, host copies and house skills synced into a repository are not reviewed.
 
 - **Key.** The tool reads `DREX_API_KEY` (or `NACE_API_KEY`), then `api_key` in `~/.drex/config.toml`, then the `API Key` field of the `Drex Key` item in the `AI Agents Vault` Proton Pass vault (`SKILLS_AUDIT_DREX_VAULT`, `SKILLS_AUDIT_DREX_ITEM` and `SKILLS_AUDIT_DREX_FIELD` change the names). It never writes the key anywhere.
 - **What is sent.** The skill's name, description, current location and the first 2000 characters of its body, with the rules and recent precedents. Nothing else from the repository.

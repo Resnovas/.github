@@ -21,8 +21,8 @@ import assert from 'node:assert/strict'
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { discoverSkills, skillRoots } from '../tools/skills-audit/lib/audit.mjs'
-import { applyCollapse, collapsePlan, formatProblems, houseSkills, lintSkill, moveEntry, placementProblems } from '../tools/skills-audit/lib/placement.mjs'
+import { audit, discoverSkills, skillRoots } from '../tools/skills-audit/lib/audit.mjs'
+import { applyCollapse, collapsePlan, formatProblems, houseSkills, lintSkill, moveEntry, placementCandidates, placementProblems } from '../tools/skills-audit/lib/placement.mjs'
 
 const good = 'Take over existing work. Use when the user asks to take over a PR, branch, or agent thread.'
 const write = (path, text) => {
@@ -168,13 +168,20 @@ test('in the house repository, templates are linted and a skill named for a pref
   assert.equal(formatProblems([], cwd), '')
 })
 
-test('a synced repository reports house skill problems as warnings to fix upstream', () => {
+test('a synced repository ignores the house skills the sync put there', () => {
   const cwd = temp('repo')
+  // A broken description, and a copy whose front-matter name differs from its synced folder.
   skill(join(cwd, '.agents/skills/commit'), 'commit', 'Commits.')
-  skill(join(cwd, '.agents/skills/local'), 'local')
+  skill(join(cwd, '.agents/skills/gitbutler'), 'gitbutler (but)', 'Commits.')
+  skill(join(cwd, '.agents/skills/local'), 'local', 'Local.')
   const skills = discoverSkills(skillRoots({ mode: 'repo', home: cwd, cwd }))
-  const problems = placementProblems({ mode: 'repo', home: cwd, cwd, skills, house: houseSkills(house()), uses: new Map([['local', 2]]) })
-  assert.deepEqual(problems.map((problem) => [problem.severity, problem.rule]), [['warning', 'description-trigger']])
-  assert.match(problems[0].message, /fix it in templates\/\.agents\/skills there/)
-  assert.deepEqual(placementProblems({ mode: 'repo', home: cwd, cwd, skills, house: houseSkills(house()), uses: undefined }).length, 1)
+  const houseDir = house()
+  const problems = placementProblems({ mode: 'repo', home: cwd, cwd, skills, house: houseSkills(houseDir), uses: new Map([['local', 2]]) })
+  assert.deepEqual(rules(problems), ['description-trigger:local/SKILL.md'])
+  assert.deepEqual(placementCandidates({ mode: 'repo', home: cwd, cwd, skills, house: houseSkills(houseDir) }).map((item) => item.skill.name), ['local'])
+  const report = audit({ mode: 'repo', home: temp('home'), cwd, now: Date.now(), sinceDays: 30, budget: 15000, personalOnly: false, houseDir })
+  const byName = Object.fromEntries(report.skills.map((item) => [item.name, item.reason]))
+  assert.equal(byName.commit, 'synced from Resnovas/.github, which audits it')
+  assert.equal(byName['gitbutler (but)'], 'synced from Resnovas/.github, which audits it')
+  assert.notEqual(byName.local, 'synced from Resnovas/.github, which audits it')
 })

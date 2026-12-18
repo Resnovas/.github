@@ -6,7 +6,7 @@
 import { createHash } from 'node:crypto'
 import { appendFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
-import { formatProblems, houseSkills, lintSkill, MAX_DESCRIPTION, moveEntry, placementCandidates, placementProblems } from './placement.mjs'
+import { formatProblems, houseSkills, isHouseSkill, lintSkill, MAX_DESCRIPTION, moveEntry, placementCandidates, placementProblems } from './placement.mjs'
 
 /** Agent Skills spec limit for one description, in characters. */
 export const DESCRIPTION_CAP = 1024
@@ -441,6 +441,9 @@ export function audit({ mode, home, cwd, now, sinceDays, budget, personalOnly, h
   const rules = ruleFiles({ mode, home, cwd })
   const texts = new Map(rules.map((path) => [path, readFileSync(path, 'utf8')]))
   const house = houseSkills(houseDir)
+  // A repository that receives the house sync does not own those skills: Resnovas/.github scores them.
+  const synced = mode === 'repo' && !existsSync(join(cwd, 'templates/.agents/skills'))
+  const syncedOnly = { recommendation: 'keep', reason: 'synced from Resnovas/.github, which audits it' }
   const report = {
     mode,
     sinceDays,
@@ -448,6 +451,7 @@ export function audit({ mode, home, cwd, now, sinceDays, budget, personalOnly, h
     skills: skills.map((skill) => ({
       name: skill.name, path: skill.path, platform: skill.platform, managed: skill.managed, descriptionLength: skill.description.length,
       ...scoreSkill(skill, { flags: flags.get(skill.path), uses: events.length ? counts.get(skill.name.toLowerCase()) ?? 0 : undefined, bases: [skill.path, cwd] }),
+      ...(synced && isHouseSkill(house, skill) ? syncedOnly : {}),
     })),
     rules: rules.map((path) => ({ path, ...scoreRuleFile(texts.get(path), { bases: [dirname(path), cwd], others: rules.filter((other) => other !== path).map((other) => texts.get(other)) }) })),
     budgets: descriptionBudget(skills, budget),

@@ -64,6 +64,19 @@ const triggers = [
 ]
 // Front matter keys the Agent Skills specification and the agents that load skills understand.
 const knownKeys = new Set(['name', 'description', 'license', 'compatibility', 'metadata', 'allowed-tools', 'disable-model-invocation', 'user-invocable', 'argument-hint', 'model', 'effort', 'context', 'agent', 'hooks', 'paths', 'shell', 'when_to_use', 'version'])
+/**
+ * Whether a skill is a house skill. The sync writes each one to a folder named after its
+ * template folder, so the folder name decides; the front-matter name is a fallback for
+ * copies kept under another folder name.
+ *
+ * @param house - Result of {@link houseSkills}.
+ * @param skill - A discovered skill with `path` and `name`.
+ * @returns True when the skill came from the house templates.
+ * @example
+ * isHouseSkill(houseSkills(dir), { path: '/repo/.agents/skills/commit', name: 'commit' })
+ */
+export const isHouseSkill = (house, skill) => house.names.has(basename(skill.path)) || house.names.has(skill.name)
+
 /** Descriptions are loaded on every turn, so the house keeps them to this many characters. */
 export const MAX_DESCRIPTION = 120
 const requested = /\bwhen (?:explicitly |directly |specifically )?(?:requested|asked for)\b/i
@@ -145,7 +158,7 @@ export function placementProblems({ mode, home, cwd, skills, house, uses, maxDes
       const file = join(skill.path, 'SKILL.md')
       if (skill.managed) {
         continue
-      } else if (house.names.has(skill.name) || house.names.has(basename(skill.path))) {
+      } else if (isHouseSkill(house, skill)) {
         add({ severity: 'error', rule: 'house-in-global', file, message: 'house skills are synced into repositories and never installed on a computer; --collapse archives this copy', action: { type: 'archive', from: skill.path, platform: skill.platform } })
       } else if (!inside(skill.realPath, globalReal)) {
         const target = join(global, basename(skill.path))
@@ -185,12 +198,13 @@ export function placementProblems({ mode, home, cwd, skills, house, uses, maxDes
       else if (source.hash !== skill.hash) add({ severity: 'error', rule: 'host-drift', file, message: 'differs from its .agents/skills source; edit the source and run `node tools/dev/surfaces.mjs sync`' })
       continue
     }
-    if (house.names.has(skill.name)) {
-      // House skills are fixed at their template; a synced repository can only report them.
+    if (isHouseSkill(house, skill)) {
+      // A synced copy is only here because of the sync: Resnovas/.github lints and reviews
+      // it at its template, so a downstream repository reports nothing about it.
+      if (!isHouse) continue
       const template = join(cwd, 'templates/.agents/skills', basename(skill.path), 'SKILL.md')
-      if (isHouse) lint(skill, template, 'error')
-      else lint(skill, file, 'warning', '; synced from Resnovas/.github, so fix it in templates/.agents/skills there')
-      if (isHouse && house.preferences.has(skill.name)) add({ severity: 'error', rule: 'preference-skill', file: template, message: `coding preferences are never their own skill; fold this into ${CODING_PREFERENCES}/references/${skill.name}.md` })
+      lint(skill, template, 'error')
+      if (house.preferences.has(skill.name)) add({ severity: 'error', rule: 'preference-skill', file: template, message: `coding preferences are never their own skill; fold this into ${CODING_PREFERENCES}/references/${skill.name}.md` })
       continue
     }
     lint(skill, file, 'error')
@@ -207,8 +221,8 @@ export function placementProblems({ mode, home, cwd, skills, house, uses, maxDes
 
 /**
  * The skills whose placement Drex reviews, each with the location it sits in now:
- * `computer`, `house` or `repository`. Plugin skills, host copies and house skills seen
- * from a synced repository are left out: they are reviewed where they are made.
+ * `computer`, `house` or `repository`. Plugin skills, host copies and house skills synced
+ * into a repository are left out: they are reviewed where they are made.
  *
  * @param options - `mode`, `home`, `cwd`, discovered `skills` and `house` from {@link houseSkills}.
  * @returns `{ skill, location, file, line }`, one per distinct skill text.
@@ -226,11 +240,11 @@ export function placementCandidates({ mode, home, cwd, skills, house }) {
     let location
     let file = join(skill.path, 'SKILL.md')
     if (mode === 'machine') {
-      if (house.names.has(skill.name) || house.names.has(basename(skill.path))) continue
+      if (isHouseSkill(house, skill)) continue
       location = 'computer'
     } else if (skill.platform !== 'agents') {
       continue
-    } else if (house.names.has(skill.name)) {
+    } else if (isHouseSkill(house, skill)) {
       if (!isHouse) continue
       location = 'house'
       file = join(cwd, 'templates/.agents/skills', basename(skill.path), 'SKILL.md')
