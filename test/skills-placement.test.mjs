@@ -23,6 +23,8 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { audit, discoverSkills, skillRoots } from '../tools/skills-audit/lib/audit.mjs'
 import { applyCollapse, collapsePlan, formatProblems, houseSkills, lintSkill, moveEntry, placementCandidates, placementProblems } from '../tools/skills-audit/lib/placement.mjs'
+/** Paths with forward slashes, so assertions read the same on Windows. */
+const posix = (path) => path.replaceAll('\\', '/')
 
 const good = 'Take over existing work. Use when the user asks to take over a PR, branch, or agent thread.'
 const write = (path, text) => {
@@ -32,7 +34,7 @@ const write = (path, text) => {
 const skill = (directory, name, description = good, extra = '') => write(join(directory, 'SKILL.md'), `---\nname: ${name}\ndescription: ${description}\n${extra}---\nBody ${Math.random()}\n`)
 const temp = (prefix) => mkdtempSync(join(tmpdir(), `skills-placement-${prefix}-`))
 const lint = (description, fields = {}) => lintSkill({ path: '/s/takeover', fields: { name: 'takeover', ...fields }, description }).map((problem) => problem.rule)
-const rules = (problems) => problems.map((problem) => `${problem.rule}:${problem.file.split('/').slice(-2).join('/')}`).sort()
+const rules = (problems) => problems.map((problem) => `${problem.rule}:${posix(problem.file).split('/').slice(-2).join('/')}`).sort()
 
 /** A house template folder with one coding preference held as a reference and two that are not. */
 const house = () => {
@@ -134,7 +136,7 @@ test('a collapse never overwrites an earlier archive and keeps links as links', 
   const home = temp('collision')
   mkdirSync(join(home, '.agents/skills-archive/2026-12-17/agents/x'), { recursive: true })
   const plan = collapsePlan([{ rule: 'house-in-global', message: 'm', action: { type: 'archive', from: '/a/x', platform: 'agents' } }, { rule: 'house-in-global', message: 'm', action: { type: 'archive', from: '/b/x', platform: 'agents' } }], { home, date: '2026-12-17' })
-  assert.deepEqual(plan.map((step) => step.to.slice(home.length)), ['/.agents/skills-archive/2026-12-17/agents/x-2', '/.agents/skills-archive/2026-12-17/agents/x-3'])
+  assert.deepEqual(plan.map((step) => posix(step.to.slice(home.length))), ['/.agents/skills-archive/2026-12-17/agents/x-2', '/.agents/skills-archive/2026-12-17/agents/x-3'])
   symlinkSync('/target', join(home, 'link'))
   moveEntry(join(home, 'link'), join(home, 'moved/link'))
   assert.ok(lstatSync(join(home, 'moved/link')).isSymbolicLink())

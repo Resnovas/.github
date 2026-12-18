@@ -29,6 +29,8 @@ import {
   applyArchive, archivePlan, audit, brokenPaths, descriptionBudget, discoverSkills, display, fillerPhrases, formatReport, lockedSkills,
   logUsage, overlap, parseFrontMatter, relateSkills, ruleFiles, scoreRuleFile, scoreSkill, skillRoots, usageEvents,
 } from '../tools/skills-audit/lib/audit.mjs'
+/** Paths with forward slashes, so assertions read the same on Windows. */
+const posix = (path) => path.replaceAll('\\', '/')
 
 const cli = fileURLToPath(new URL('../tools/skills-audit/skills-audit.mjs', import.meta.url))
 const now = Date.parse('2026-12-17T12:00:00Z')
@@ -79,7 +81,7 @@ const fixture = () => {
   write(join(home, '.claude/projects/p/session.jsonl'), `${claude.map((line) => JSON.stringify(line)).join('\n')}\nnot json "Skill"\n`)
   write(join(home, '.claude/projects/p/old.jsonl'), JSON.stringify(claude[0]))
   utimesSync(join(home, '.claude/projects/p/old.jsonl'), new Date('2025-01-01'), new Date('2025-01-01'))
-  write(join(home, '.codex/sessions/2026/12/10/rollout.jsonl'), `${JSON.stringify({ timestamp: recentTs, text: 'cat skills/deploy/SKILL.md' })}\ncat skills/deploy/SKILL.md skills/tiny/SKILL.md\n`)
+  write(join(home, '.codex/sessions/2026/12/10/rollout.jsonl'), `${JSON.stringify({ timestamp: recentTs, text: 'cat skills/deploy/SKILL.md' })}\ncat skills/deploy/SKILL.md skills\\tiny\\SKILL.md\n`)
   write(join(home, '.gemini/antigravity/brain/abc/transcript.jsonl'), 'read skills/deploy/SKILL.md\n')
   write(join(home, '.gemini/antigravity/brain/abc/other.jsonl'), 'read skills/stale/SKILL.md\n')
   write(join(home, '.local/state/skills-audit/usage.jsonl'), `${JSON.stringify({ ts: recentTs, skill: 'deploy', tool_use_id: 'tu1' })}\n${JSON.stringify({ ts: recentTs, skill: 'deploy', tool_use_id: 'tu9' })}\n{}\n`)
@@ -100,7 +102,7 @@ test('front matter reads plain, quoted and folded values, and tolerates its abse
 
 test('roots and rule files cover machine and repository modes', () => {
   const { home, repo } = fixture()
-  assert.deepEqual(skillRoots({ mode: 'repo', home, cwd: repo }).map((root) => root.path.slice(repo.length)), ['/.agents/skills', '/.claude/skills', '/.cursor/skills', '/.opencode/skills'])
+  assert.deepEqual(skillRoots({ mode: 'repo', home, cwd: repo }).map((root) => posix(root.path.slice(repo.length))), ['/.agents/skills', '/.claude/skills', '/.cursor/skills', '/.opencode/skills'])
   const machine = skillRoots({ mode: 'machine', home, cwd: repo })
   assert.equal(machine.at(-1).plugin, 'tool')
   assert.equal(machine.at(-1).managed, true)
@@ -198,7 +200,7 @@ test('a machine audit reports scores, budgets and personal-only scope', () => {
   const report = audit(options)
   const find = (name, platform) => report.skills.find((item) => item.name === name && item.platform === platform)
   assert.equal(find('deploy', 'agents').uses, 5)
-  assert.equal(report.skills.find((item) => item.path.endsWith('/copy')).recommendation, 'archive')
+  assert.equal(report.skills.find((item) => posix(item.path).endsWith('/copy')).recommendation, 'archive')
   assert.equal(find('tiny', 'claude').flags[0].kind, 'diverged')
   assert.equal(find('tiny', 'codex').flags[0].kind, 'diverged')
   assert.ok(report.skills.some((item) => item.name === 'tool:helper'))
@@ -233,8 +235,8 @@ test('archiving moves unmanaged candidates, avoids collisions and records a mani
   report.skills.find((item) => item.name === 'tool:helper').recommendation = 'archive'
   const existing = join(home, '.agents/skills-archive/2026-12-17/agents/copy')
   mkdirSync(existing, { recursive: true })
-  const plan = archivePlan({ skills: [...report.skills, { ...report.skills.find((item) => item.path.endsWith('/copy')) }] }, { home, date: '2026-12-17' })
-  const targets = plan.map((move) => move.to.slice(home.length))
+  const plan = archivePlan({ skills: [...report.skills, { ...report.skills.find((item) => posix(item.path).endsWith('/copy')) }] }, { home, date: '2026-12-17' })
+  const targets = plan.map((move) => posix(move.to.slice(home.length)))
   assert.deepEqual(targets.filter((target) => target.includes('copy')), ['/.agents/skills-archive/2026-12-17/agents/copy-2', '/.agents/skills-archive/2026-12-17/agents/copy-3'])
   assert.equal(targets.some((target) => target.includes('helper') || target.endsWith('/deploy')), false)
   applyArchive(plan.slice(0, 1))
@@ -322,6 +324,8 @@ test('every plugin source counts, at its live version, and the inventory lists e
   const markdown = formatInventory(rows, 'md', home)
   assert.match(markdown, /^# Skills inventory\n\n8 distinct skills from 7 sources/)
   assert.match(markdown, /\| mine \| 58 \| description-length \| claude ~\/.claude\/skills \|/)
+  // A backslash is escaped before the pipe, so a description cannot break out of its table cell.
+  assert.match(formatInventory([{ ...mine, description: 'C:\\x | y' }], 'md', home), /C:\\\\x \\\| y/)
   const csv = formatInventory([{ ...mine, description: 'Says "hi", twice' }], 'csv', home).split('\n')
   assert.equal(csv[0], 'decision,skill,source,also_in,chars,flags,description,path')
   assert.equal(csv[1], '"","mine","agents ~/.agents/skills","claude ~/.claude/skills","58","description-length","Says ""hi"", twice","~/.agents/skills/mine"')

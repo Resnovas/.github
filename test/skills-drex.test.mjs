@@ -24,6 +24,8 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { calibrate, cacheKey, classify, decide, escalate, learn, loadCache, loadExamples, loadPrecedents, localClassify, LOCAL_MIN_EXAMPLES, remember, resolveKey, reviewPlacement, runProgram, saveCache, SEED_PRECEDENTS, stateDir } from '../tools/skills-audit/lib/drex.mjs'
 import { HOUSE_LIST, houseList, houseSkills, placementCandidates } from '../tools/skills-audit/lib/placement.mjs'
+/** Paths with forward slashes, so assertions read the same on Windows. */
+const posix = (path) => path.replaceAll('\\', '/')
 import { discoverSkills, skillRoots } from '../tools/skills-audit/lib/audit.mjs'
 
 const cli = fileURLToPath(new URL('../tools/skills-audit/skills-audit.mjs', import.meta.url))
@@ -139,7 +141,7 @@ test('the review asks Drex once per new or changed skill, escalates when unsure 
   const env = { DREX_API_KEY: 'k' }
   const agent = () => ({ status: 0, stdout: '{"location":"computer","reason":"Only this machine has it."}' })
   const first = await reviewPlacement(['fine', 'moved', 'pref', 'junk', 'unsure', 'broken'].map((name) => candidate(name)), { home, env, fetch, run: agent, concurrency: 2 })
-  const byRule = (rule) => first.problems.filter((problem) => problem.rule === rule).map((problem) => problem.file.split('/')[2]).sort()
+  const byRule = (rule) => first.problems.filter((problem) => problem.rule === rule).map((problem) => posix(problem.file).split('/')[2]).sort()
   // Drex failed for "broken", so the local model answered; too few examples to be sure, so the agent settled it.
   assert.deepEqual(byRule('wrong-place'), ['broken', 'junk', 'moved', 'pref', 'unsure'])
   const down = first.problems.find((problem) => problem.rule === 'drex-unavailable')
@@ -217,7 +219,7 @@ test('candidates carry the location a skill sits in, and the house list ships wi
   write(join(repo, '.claude/skills/local/SKILL.md'), skillText('local', 'Use when the user asks about local.'))
   const house = houseSkills(join(repo, 'templates/.agents/skills'))
   const skills = discoverSkills(skillRoots({ mode: 'repo', home, cwd: repo }))
-  const found = placementCandidates({ mode: 'repo', home, cwd: repo, skills, house }).map((item) => [item.skill.name, item.location, item.file.replace(repo, ''), item.line])
+  const found = placementCandidates({ mode: 'repo', home, cwd: repo, skills, house }).map((item) => [item.skill.name, item.location, posix(item.file.replace(repo, '')), item.line])
   assert.deepEqual(found, [['local', 'repository', '/.agents/skills/local/SKILL.md', 3], ['shared', 'house', '/templates/.agents/skills/shared/SKILL.md', 3]])
   // A synced repository reviews only its own skills.
   const synced = temp('synced')

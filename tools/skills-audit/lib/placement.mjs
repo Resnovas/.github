@@ -266,7 +266,7 @@ export function placementCandidates({ mode, cwd, skills, house }) {
  */
 export function formatProblems(problems, cwd) {
   if (!problems.length) return ''
-  const shown = (path) => (inside(path, cwd) ? relative(cwd, path) : path)
+  const shown = (path) => (inside(path, cwd) ? relative(cwd, path) : path).replaceAll('\\', '/')
   const errors = problems.filter((problem) => problem.severity === 'error').length
   const lines = problems.map((problem) => `${shown(problem.file)}:${problem.line}: ${problem.severity} [${problem.rule}] ${problem.message}`)
   return `${lines.join('\n')}\n\n${errors} errors, ${problems.length - errors} warnings.\n`

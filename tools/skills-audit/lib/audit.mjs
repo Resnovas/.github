@@ -4,9 +4,12 @@
 // human to review; it does not judge whether a skill's advice is correct.
 
 import { createHash } from 'node:crypto'
-import { appendFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
+import { appendFileSync, closeSync, existsSync, fstatSync, openSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { formatProblems, houseSkills, isHouseSkill, lintSkill, MAX_DESCRIPTION, moveEntry, placementCandidates, placementProblems } from './placement.mjs'
+
+/** Paths are shown with forward slashes on every platform, so output reads the same everywhere. */
+const slashes = (path) => path.replaceAll('\\', '/')
 
 /** Agent Skills spec limit for one description, in characters. */
 export const DESCRIPTION_CAP = 1024
@@ -368,10 +371,20 @@ const claudeEvents = (path) => readFileSync(path, 'utf8').split('\n').flatMap((l
 
 // Codex and Antigravity load a skill by reading its SKILL.md; one event per session file and skill.
 const readEvents = (source) => (path) => {
-  const fallback = new Date(statSync(path).mtimeMs).toISOString()
+  // One descriptor for the time and the text, so both come from the same file.
+  const fd = openSync(path, 'r')
+  let fallback
+  let text
+  try {
+    fallback = new Date(fstatSync(fd).mtimeMs).toISOString()
+    text = readFileSync(fd, 'utf8')
+  } finally {
+    closeSync(fd)
+  }
   const found = new Map()
-  for (const line of readFileSync(path, 'utf8').split('\n')) {
-    for (const match of line.matchAll(/skills\/([\w.-]+)\/SKILL\.md/g)) {
+  for (const line of text.split('\n')) {
+    // Windows paths arrive with backslashes, doubled when the line is JSON.
+    for (const match of line.matchAll(/skills(?:\/|\\+)([\w.-]+)(?:\/|\\+)SKILL\.md/g)) {
       if (!found.has(match[1])) found.set(match[1], { skill: match[1], ts: json(line)?.timestamp ?? fallback, source })
     }
   }
@@ -553,7 +566,7 @@ export function logUsage(input, { home, now }) {
 }
 
 /** Relative display path, for messages that would otherwise repeat a long home prefix. */
-export const display = (path, home) => (path.startsWith(home) ? `~/${relative(home, path)}` : path)
+export const display = (path, home) => slashes(path.startsWith(home) ? `~/${relative(home, path)}` : path)
 
 
 /**
@@ -585,7 +598,7 @@ export function inventory({ home, houseDir, maxDescription = MAX_DESCRIPTION }) 
   return [...rows.values()]
 }
 
-const cell = (text) => String(text).replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim()
+const cell = (text) => String(text).replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim()
 const csvCell = (text) => `"${String(text).replace(/"/g, '""')}"`
 
 /**
